@@ -1,6 +1,8 @@
 spring:
   application:
     name: syncpos-backend
+  jackson:
+    property-naming-strategy: SNAKE_CASE
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/syncpos}
     username: ${SPRING_DATASOURCE_USERNAME:syncpos}
