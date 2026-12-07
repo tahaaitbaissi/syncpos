@@ -1,0 +1,12 @@
+spring:
+  flyway:
+    enabled: false
+  jpa:
+    hibernate:
+      ddl-auto: none
+
+syncpos:
+  jwt:
+    secret: test-only-secret-that-is-at-least-32-bytes-long
+  auth:
+    cookie-secure: false

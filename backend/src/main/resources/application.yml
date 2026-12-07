@@ -1,0 +1,51 @@
+spring:
+  application:
+    name: syncpos-backend
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/syncpos}
+    username: ${SPRING_DATASOURCE_USERNAME:syncpos}
+    password: ${SPRING_DATASOURCE_PASSWORD:syncpos}
+    hikari:
+      maximum-pool-size: 10
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: syncpos
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    schemas: syncpos
+    default-schema: syncpos
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+    clean-disabled: true
+    validate-on-migrate: true
+    out-of-order: false
+
+syncpos:
+  jwt:
+    secret: ${SYNCPOS_JWT_SECRET:local-development-only-secret-change-me-32}
+    access-ttl: ${SYNCPOS_JWT_ACCESS_TTL:15m}
+    refresh-ttl: ${SYNCPOS_JWT_REFRESH_TTL:7d}
+  auth:
+    cookie-secure: ${SYNCPOS_AUTH_COOKIE_SECURE:true}
+  sync:
+    max-batch-size: ${SYNCPOS_SYNC_MAX_BATCH_SIZE:100}
+
+server:
+  port: ${SERVER_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
