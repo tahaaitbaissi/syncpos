@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/api/api_client.dart';
 import '../core/config/app_config.dart';
 import '../core/storage/session_store.dart';
+import '../core/theme/app_theme.dart';
 import '../features/auth/application/session_controller.dart';
 import '../features/auth/data/auth_api.dart';
 import '../features/auth/presentation/auth_gate.dart';
@@ -53,10 +54,7 @@ class _SyncPosAppState extends State<SyncPosApp> {
     return MaterialApp(
       title: 'SyncPOS',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1E40AF)),
-        useMaterial3: true,
-      ),
+      theme: AppTheme.light(),
       home: AuthGate(session: _session),
     );
   }

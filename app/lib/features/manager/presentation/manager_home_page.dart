@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../../components/layout/app_shell.dart';
+import '../../../components/shared/coming_soon_page.dart';
+import '../../../components/ui/primitives.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/date_format.dart';
 import '../../auth/domain/session_user.dart';
 
-/// Manager shell. Catalogue, stock and reports arrive in later tasks.
-class ManagerHomePage extends StatelessWidget {
+/// Manager shell and dashboard.
+class ManagerHomePage extends StatefulWidget {
   const ManagerHomePage({
     super.key,
     required this.user,
@@ -14,64 +19,269 @@ class ManagerHomePage extends StatelessWidget {
   final Future<void> Function() onLogout;
 
   @override
+  State<ManagerHomePage> createState() => _ManagerHomePageState();
+}
+
+class _ManagerHomePageState extends State<ManagerHomePage> {
+  final _selected = ValueNotifier<int>(0);
+
+  @override
+  void dispose() {
+    _selected.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Espace manager'),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: Center(child: Text(user.fullName)),
+    return AppShell(
+      user: widget.user,
+      onLogout: widget.onLogout,
+      selectedIndex: _selected,
+      destinations: [
+        ShellDestination(
+          label: 'Tableau de bord',
+          icon: Icons.space_dashboard_outlined,
+          builder: (context) => _ManagerDashboard(
+            user: widget.user,
+            onCatalogue: () => _selected.value = 1,
+            onStock: () => _selected.value = 2,
+            onReports: () => _selected.value = 3,
           ),
-          IconButton(
-            tooltip: 'Se déconnecter',
-            onPressed: onLogout,
-            icon: const Icon(Icons.logout),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: const [
-          _ModuleCard(
-            icon: Icons.category_outlined,
+        ),
+        ShellDestination(
+          label: 'Catalogue',
+          icon: Icons.category_outlined,
+          builder: (context) => const ComingSoonPage(
+            eyebrow: 'Produits',
             title: 'Catalogue',
-            subtitle: 'La gestion locale du catalogue arrive à l’étape TASK-019.',
+            description: 'Gérez les produits, les catégories, les prix et les codes-barres.',
+            icon: Icons.category_outlined,
           ),
-          _ModuleCard(
-            icon: Icons.inventory_outlined,
+        ),
+        ShellDestination(
+          label: 'Stock',
+          icon: Icons.inventory_outlined,
+          builder: (context) => const ComingSoonPage(
+            eyebrow: 'Inventaire',
             title: 'Stock',
-            subtitle: 'Les ajustements sont disponibles côté backend (TASK-009).',
+            description: 'Consultez les niveaux de stock et enregistrez les ajustements.',
+            icon: Icons.inventory_outlined,
           ),
-          _ModuleCard(
-            icon: Icons.bar_chart,
+        ),
+        ShellDestination(
+          label: 'Rapports',
+          icon: Icons.bar_chart_outlined,
+          builder: (context) => const ComingSoonPage(
+            eyebrow: 'Analyse',
             title: 'Rapports',
-            subtitle: 'Les rapports backend sont disponibles (TASK-015).',
+            description: 'Analysez les ventes et l’évolution du stock par période.',
+            icon: Icons.bar_chart_outlined,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
-class _ModuleCard extends StatelessWidget {
-  const _ModuleCard({
+class _ManagerDashboard extends StatelessWidget {
+  const _ManagerDashboard({
+    required this.user,
+    required this.onCatalogue,
+    required this.onStock,
+    required this.onReports,
+  });
+
+  final SessionUser user;
+  final VoidCallback onCatalogue;
+  final VoidCallback onStock;
+  final VoidCallback onReports;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final firstName = user.fullName.split(' ').first;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        PageHeader(
+          title: 'Bonjour, $firstName',
+          description: '${formatFrenchDate(DateTime.now())} · Vue d’ensemble',
+          actions: [
+            FilledButton.icon(
+              onPressed: onCatalogue,
+              icon: const Icon(Icons.category_outlined, size: 18),
+              label: const Text('Gérer le catalogue'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 26),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            final cardWidth = width >= 720
+                ? (width - 32) / 3
+                : width >= 600
+                    ? (width - 16) / 2
+                    : width;
+            return Wrap(
+              spacing: 16,
+              runSpacing: 16,
+              children: [
+                SizedBox(
+                  width: cardWidth,
+                  child: const MetricCard(
+                    label: 'Produits actifs',
+                    value: '—',
+                    caption: 'Catalogue à synchroniser',
+                    tone: MetricTone.warning,
+                  ),
+                ),
+                SizedBox(
+                  width: cardWidth,
+                  child: const MetricCard(
+                    label: 'Ventes du jour',
+                    value: '0,00 MAD',
+                    caption: 'Aucune vente enregistrée',
+                  ),
+                ),
+                SizedBox(
+                  width: cardWidth,
+                  child: const MetricCard(
+                    label: 'Alertes stock',
+                    value: '—',
+                    caption: 'Aucune donnée de stock',
+                    tone: MetricTone.warning,
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 26),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final twoColumns = constraints.maxWidth >= 680;
+            final activity = Panel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SectionHeader(
+                    title: 'Activité récente',
+                    subtitle: 'Ventes, stock et catalogue',
+                  ),
+                  const SizedBox(height: 6),
+                  EmptyState(
+                    icon: Icons.insights_outlined,
+                    title: 'Aucune activité enregistrée',
+                    message:
+                        'Les mouvements de vente et de stock apparaîtront ici après la synchronisation.',
+                    action: TextButton(
+                      onPressed: onReports,
+                      child: const Text('Voir les rapports'),
+                    ),
+                  ),
+                ],
+              ),
+            );
+            final shortcuts = Panel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SectionHeader(
+                    title: 'Accès rapide',
+                    subtitle: 'Actions de gestion',
+                  ),
+                  const SizedBox(height: 12),
+                  _ShortcutRow(
+                    icon: Icons.category_outlined,
+                    title: 'Catalogue',
+                    subtitle: 'Produits, catégories et prix',
+                    onTap: onCatalogue,
+                  ),
+                  const Divider(),
+                  _ShortcutRow(
+                    icon: Icons.inventory_outlined,
+                    title: 'Stock',
+                    subtitle: 'Niveaux et ajustements',
+                    onTap: onStock,
+                  ),
+                  const Divider(),
+                  _ShortcutRow(
+                    icon: Icons.bar_chart_outlined,
+                    title: 'Rapports',
+                    subtitle: 'Ventes et mouvements',
+                    onTap: onReports,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Le catalogue local est prêt ; sa synchronisation sera activée avec l’écran catalogue.',
+                    style: theme.textTheme.bodySmall?.copyWith(color: AppColors.faint),
+                  ),
+                ],
+              ),
+            );
+
+            if (twoColumns) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 3, child: activity),
+                  const SizedBox(width: 16),
+                  Expanded(flex: 2, child: shortcuts),
+                ],
+              );
+            }
+            return Column(
+              children: [activity, const SizedBox(height: 16), shortcuts],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _ShortcutRow extends StatelessWidget {
+  const _ShortcutRow({
     required this.icon,
     required this.title,
     required this.subtitle,
+    required this.onTap,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: ListTile(
-        leading: Icon(icon),
-        title: Text(title),
-        subtitle: Text(subtitle),
+    final theme = Theme.of(context);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Row(
+            children: [
+              Icon(icon, size: 19, color: AppColors.muted),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: theme.textTheme.bodyMedium),
+                    const SizedBox(height: 2),
+                    Text(subtitle, style: theme.textTheme.bodySmall),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, size: 18, color: AppColors.faint),
+            ],
+          ),
+        ),
       ),
     );
   }

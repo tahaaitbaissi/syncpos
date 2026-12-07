@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../../components/layout/app_shell.dart';
+import '../../../components/shared/coming_soon_page.dart';
+import '../../../components/ui/primitives.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/date_format.dart';
 import '../../auth/domain/session_user.dart';
 
-/// Cashier shell. The sale flow arrives in later tasks.
-class CashierHomePage extends StatelessWidget {
+/// Cashier shell and dashboard.
+class CashierHomePage extends StatefulWidget {
   const CashierHomePage({
     super.key,
     required this.user,
@@ -14,65 +19,227 @@ class CashierHomePage extends StatelessWidget {
   final Future<void> Function() onLogout;
 
   @override
+  State<CashierHomePage> createState() => _CashierHomePageState();
+}
+
+class _CashierHomePageState extends State<CashierHomePage> {
+  final _selected = ValueNotifier<int>(0);
+
+  @override
+  void dispose() {
+    _selected.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Espace caissier'),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: Center(child: Text(user.fullName)),
+    return AppShell(
+      user: widget.user,
+      onLogout: widget.onLogout,
+      selectedIndex: _selected,
+      destinations: [
+        ShellDestination(
+          label: 'Tableau de bord',
+          icon: Icons.space_dashboard_outlined,
+          builder: (context) => _CashierDashboard(
+            user: widget.user,
+            onNewSale: () => _selected.value = 1,
+            onSync: () => _selected.value = 2,
+            onCatalogue: () => _selected.value = 3,
           ),
-          IconButton(
-            tooltip: 'Se déconnecter',
-            onPressed: onLogout,
-            icon: const Icon(Icons.logout),
+        ),
+        ShellDestination(
+          label: 'Ventes',
+          icon: Icons.receipt_long_outlined,
+          builder: (context) => const ComingSoonPage(
+            eyebrow: 'Caisse',
+            title: 'Ventes',
+            description: 'Consultez et reprenez les ventes enregistrées sur cette caisse.',
+            icon: Icons.receipt_long_outlined,
           ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: const [
-          _ModuleCard(
-            icon: Icons.shopping_cart_outlined,
-            title: 'Nouvelle vente',
-            subtitle: 'Le panier et l’encaissement arrivent à l’étape TASK-020.',
-          ),
-          _ModuleCard(
-            icon: Icons.sync,
+        ),
+        ShellDestination(
+          label: 'Synchronisation',
+          icon: Icons.sync_outlined,
+          builder: (context) => const ComingSoonPage(
+            eyebrow: 'Réseau',
             title: 'Synchronisation',
-            subtitle: 'La file hors-ligne arrive à l’étape TASK-022.',
+            description: 'Suivez la file locale et envoyez les ventes dès que le réseau revient.',
+            icon: Icons.sync_outlined,
           ),
-          _ModuleCard(
+        ),
+        ShellDestination(
+          label: 'Catalogue',
+          icon: Icons.inventory_2_outlined,
+          builder: (context) => const ComingSoonPage(
+            eyebrow: 'Produits',
+            title: 'Catalogue',
+            description: 'Recherchez les produits disponibles pour la vente hors ligne.',
             icon: Icons.inventory_2_outlined,
-            title: 'Stock local',
-            subtitle: 'La base locale est prête (TASK-017).',
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
-class _ModuleCard extends StatelessWidget {
-  const _ModuleCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
+class _CashierDashboard extends StatelessWidget {
+  const _CashierDashboard({
+    required this.user,
+    required this.onNewSale,
+    required this.onSync,
+    required this.onCatalogue,
   });
 
-  final IconData icon;
-  final String title;
-  final String subtitle;
+  final SessionUser user;
+  final VoidCallback onNewSale;
+  final VoidCallback onSync;
+  final VoidCallback onCatalogue;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: ListTile(
-        leading: Icon(icon),
-        title: Text(title),
-        subtitle: Text(subtitle),
-      ),
+    final theme = Theme.of(context);
+    final firstName = user.fullName.split(' ').first;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        PageHeader(
+          title: 'Bonjour, $firstName',
+          description: '${formatFrenchDate(DateTime.now())} · Caisse 01',
+          actions: [
+            FilledButton.icon(
+              onPressed: onNewSale,
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Nouvelle vente'),
+            ),
+            OutlinedButton.icon(
+              onPressed: onSync,
+              icon: const Icon(Icons.sync, size: 18),
+              label: const Text('Synchroniser'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 26),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            final cardWidth = width >= 720
+                ? (width - 32) / 3
+                : width >= 600
+                    ? (width - 16) / 2
+                    : width;
+            return Wrap(
+              spacing: 16,
+              runSpacing: 16,
+              children: [
+                SizedBox(
+                  width: cardWidth,
+                  child: const MetricCard(
+                    label: 'Ventes du jour',
+                    value: '0,00 MAD',
+                    caption: 'Aucune vente enregistrée',
+                  ),
+                ),
+                SizedBox(
+                  width: cardWidth,
+                  child: const MetricCard(
+                    label: 'En attente de sync',
+                    value: '0',
+                    caption: 'File locale vide',
+                    tone: MetricTone.success,
+                  ),
+                ),
+                SizedBox(
+                  width: cardWidth,
+                  child: const MetricCard(
+                    label: 'Stock faible',
+                    value: '—',
+                    caption: 'Catalogue non synchronisé',
+                    tone: MetricTone.warning,
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 26),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final twoColumns = constraints.maxWidth >= 680;
+            final activity = Panel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SectionHeader(
+                    title: 'Activité récente',
+                    subtitle: 'Les ventes de cette caisse',
+                    trailing: TextButton(
+                      onPressed: onNewSale,
+                      child: const Text('Nouvelle vente'),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  EmptyState(
+                    icon: Icons.receipt_long_outlined,
+                    title: 'Aucune vente aujourd’hui',
+                    message:
+                        'Les ventes enregistrées localement apparaîtront ici, même sans réseau.',
+                    action: TextButton(
+                      onPressed: onNewSale,
+                      child: const Text('Ouvrir la caisse'),
+                    ),
+                  ),
+                ],
+              ),
+            );
+            final state = Panel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SectionHeader(
+                    title: 'État de la caisse',
+                    subtitle: 'Session et synchronisation',
+                  ),
+                  const SizedBox(height: 12),
+                  const Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      StatusPill(label: 'Session active', tone: MetricTone.success),
+                      StatusPill(label: 'Mode local'),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  const Divider(),
+                  InfoRow(label: 'Utilisateur', value: user.fullName),
+                  const InfoRow(label: 'Rôle', value: 'Caissier'),
+                  const InfoRow(label: 'Dernière synchronisation', value: '—'),
+                  const InfoRow(label: 'Version', value: '0.1.0'),
+                  const SizedBox(height: 8),
+                  Text(
+                    'La vente continue hors ligne. La synchronisation reprendra dès que la connexion sera disponible.',
+                    style: theme.textTheme.bodySmall?.copyWith(color: AppColors.faint),
+                  ),
+                ],
+              ),
+            );
+
+            if (twoColumns) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 3, child: activity),
+                  const SizedBox(width: 16),
+                  Expanded(flex: 2, child: state),
+                ],
+              );
+            }
+            return Column(
+              children: [activity, const SizedBox(height: 16), state],
+            );
+          },
+        ),
+      ],
     );
   }
 }

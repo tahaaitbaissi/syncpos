@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../components/ui/primitives.dart';
+import '../../../core/theme/app_theme.dart';
 import '../application/session_controller.dart';
 
 /// Shown when the offline session window has elapsed.
@@ -10,33 +12,62 @@ class SessionExpiredPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
       body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.timer_off_outlined, size: 56),
-                const SizedBox(height: 16),
-                const Text(
-                  'Session hors-ligne expirée',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Reconnectez-vous pour continuer à vendre. Les ventes en attente sont conservées.',
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 20),
-                FilledButton.icon(
-                  onPressed: session.busy ? null : session.logout,
-                  icon: const Icon(Icons.login),
-                  label: const Text('Se reconnecter'),
-                ),
-              ],
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Panel(
+              padding: const EdgeInsets.all(28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const BrandMark(size: 32),
+                  const SizedBox(height: 22),
+                  Text('Session expirée', style: theme.textTheme.headlineSmall),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Votre session hors-ligne a atteint sa limite de 12 heures. Reconnectez-vous pour continuer à vendre.',
+                    style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.muted),
+                  ),
+                  const SizedBox(height: 18),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: AppColors.paper,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.inventory_2_outlined,
+                            size: 18, color: AppColors.muted),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Les ventes en attente sont conservées sur cet appareil.',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  FilledButton(
+                    onPressed: session.busy ? null : session.logout,
+                    child: session.busy
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Se reconnecter'),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

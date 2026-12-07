@@ -51,8 +51,8 @@ void main() {
     await tester.tap(find.text('Se connecter'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Espace caissier'), findsOneWidget);
-    expect(find.text('Karim Bennani'), findsOneWidget);
+    expect(find.text('Tableau de bord'), findsWidgets);
+    expect(find.text('Bonjour, Karim'), findsOneWidget);
   });
 
   testWidgets('manager session opens the manager home', (tester) async {
@@ -71,8 +71,8 @@ void main() {
     await tester.pumpWidget(SyncPosApp(sessionController: session));
     await tester.pumpAndSettle();
 
-    expect(find.text('Espace manager'), findsOneWidget);
-    expect(find.text('Nadia El Fassi'), findsOneWidget);
+    expect(find.text('Bonjour, Nadia'), findsOneWidget);
+    expect(find.text('Rapports'), findsWidgets);
   });
 
   testWidgets('expired offline window shows the reconnect screen', (tester) async {
@@ -91,7 +91,7 @@ void main() {
     await tester.pumpWidget(SyncPosApp(sessionController: session));
     await tester.pumpAndSettle();
 
-    expect(find.text('Session hors-ligne expirée'), findsOneWidget);
+    expect(find.text('Session expirée'), findsOneWidget);
     expect(find.text('Se reconnecter'), findsOneWidget);
   });
 }
