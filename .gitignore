@@ -1,0 +1,34 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Backend
+backend/target/
+backend/logs/
+
+# Flutter / Dart
+app/.dart_tool/
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
+app/build/
+app/coverage/
+app/android/.gradle/
+app/ios/Pods/
+app/macos/Pods/
+
+# Generated reports
+coverage/
+
+# LaTeX build output (the final PDF stays tracked)
+CDC/build/
+
+# Logs and temp files
+*.log
+*.tmp
