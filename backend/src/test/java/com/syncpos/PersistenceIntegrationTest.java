@@ -56,7 +56,7 @@ class PersistenceIntegrationTest extends AbstractIntegrationTest {
     void demoSeedIsIdempotentAndReadable() {
         assertThat(userRepository.findByUsernameIgnoreCaseAndActiveTrue("manager")).isPresent();
         assertThat(userRepository.findByUsernameIgnoreCaseAndActiveTrue("cashier")).isPresent();
-        assertThat(productRepository.findByBarcode("6111234567890")).isPresent();
+        assertThat(productRepository.findByBarcode("4006381333931")).isPresent();
     }
 
     @Test
@@ -75,7 +75,7 @@ class PersistenceIntegrationTest extends AbstractIntegrationTest {
     @Test
     void savesAndReloadsTransactionWithLineItems() {
         User cashier = userRepository.findByUsernameIgnoreCaseAndActiveTrue("cashier").orElseThrow();
-        Product product = productRepository.findByBarcode("6111234567890").orElseThrow();
+        Product product = productRepository.findByBarcode("4006381333931").orElseThrow();
 
         Transaction transaction = new Transaction();
         transaction.setUuid(UUID.randomUUID());

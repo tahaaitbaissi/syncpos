@@ -16,10 +16,10 @@ ON CONFLICT DO NOTHING;
 
 INSERT INTO syncpos.products (id, category_id, name, barcode, price, stock_quantity, active)
 VALUES
-    (1, 1, 'Eau minérale 1.5L', '6111234567890', 6.50, 48, TRUE),
-    (2, 1, 'Jus d''orange 1L', '6111234567891', 12.00, 24, TRUE),
-    (3, 2, 'Huile d''olive 1L', '6111234567892', 85.00, 12, TRUE),
-    (4, 2, 'Sucre 1kg', '6111234567893', 11.50, 30, TRUE)
+    (1, 1, 'Eau minérale 1.5L', '4006381333931', 6.50, 48, TRUE),
+    (2, 1, 'Jus d''orange 1L', '5901234123457', 12.00, 24, TRUE),
+    (3, 2, 'Huile d''olive 1L', '9780201379624', 85.00, 12, TRUE),
+    (4, 2, 'Sucre 1kg', '8801234567893', 11.50, 30, TRUE)
 ON CONFLICT DO NOTHING;
 
 SELECT setval(pg_get_serial_sequence('syncpos.users', 'id'),

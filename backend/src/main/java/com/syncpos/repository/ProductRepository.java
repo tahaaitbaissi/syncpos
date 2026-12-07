@@ -22,6 +22,10 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     boolean existsByBarcode(String barcode);
 
+    boolean existsByBarcodeAndIdNot(String barcode, Long id);
+
+    boolean existsByCategoryIdAndActiveTrue(Long categoryId);
+
     @Query("""
             select p from Product p
             where p.active = true
@@ -29,7 +33,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
                    or lower(p.name) like lower(concat('%', :q, '%'))
                    or p.barcode like concat('%', :q, '%'))
               and (:categoryId is null or p.category.id = :categoryId)
-              and (:updatedSince is null or p.updatedAt > :updatedSince)
+              and p.updatedAt > :updatedSince
             """)
     Page<Product> searchActive(
             @Param("q") String q,
