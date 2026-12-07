@@ -41,7 +41,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
             @Param("updatedSince") Instant updatedSince,
             Pageable pageable);
 
-    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Modifying(flushAutomatically = true)
     @Query("""
             update Product p
                set p.stockQuantity = p.stockQuantity + :delta,

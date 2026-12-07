@@ -8,6 +8,7 @@ import com.syncpos.domain.enums.StockMovementType;
 import com.syncpos.repository.ProductRepository;
 import com.syncpos.repository.StockMovementRepository;
 import com.syncpos.repository.UserRepository;
+import jakarta.persistence.EntityManager;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -26,6 +27,7 @@ public class StockService {
     private final StockMovementRepository movementRepository;
     private final UserRepository userRepository;
     private final ProductService productService;
+    private final EntityManager entityManager;
 
     /**
      * Creates the service.
@@ -34,16 +36,19 @@ public class StockService {
      * @param movementRepository movement repository
      * @param userRepository user repository
      * @param productService product service
+     * @param entityManager JPA entity manager
      */
     public StockService(
             ProductRepository productRepository,
             StockMovementRepository movementRepository,
             UserRepository userRepository,
-            ProductService productService) {
+            ProductService productService,
+            EntityManager entityManager) {
         this.productRepository = productRepository;
         this.movementRepository = movementRepository;
         this.userRepository = userRepository;
         this.productService = productService;
+        this.entityManager = entityManager;
     }
 
     /**
@@ -102,6 +107,7 @@ public class StockService {
             throw new InsufficientStockException(
                     "The adjustment would make stock negative.");
         }
+        entityManager.refresh(product);
 
         StockMovement movement = new StockMovement();
         movement.setProduct(product);
