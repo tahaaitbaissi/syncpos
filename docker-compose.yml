@@ -1,0 +1,56 @@
+name: syncpos
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: syncpos-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-syncpos}
+      POSTGRES_USER: ${POSTGRES_USER:-syncpos}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-syncpos}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - syncpos-net
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: syncpos/backend:local
+    container_name: syncpos-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-syncpos}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-syncpos}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-syncpos}
+      SYNCPOS_JWT_SECRET: ${SYNCPOS_JWT_SECRET:?Set SYNCPOS_JWT_SECRET in .env}
+      SYNCPOS_AUTH_COOKIE_SECURE: ${SYNCPOS_AUTH_COOKIE_SECURE:-false}
+      SYNCPOS_SYNC_MAX_BATCH_SIZE: ${SYNCPOS_SYNC_MAX_BATCH_SIZE:-100}
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 45s
+    networks:
+      - syncpos-net
+    restart: unless-stopped
+
+networks:
+  syncpos-net:
+    name: syncpos-net
+
+volumes:
+  pgdata:
+    name: syncpos-pgdata
