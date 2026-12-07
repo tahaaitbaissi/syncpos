@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../features/auth/presentation/login_page.dart';
+import '../features/cashier/presentation/cashier_home_page.dart';
+import '../features/manager/presentation/manager_home_page.dart';
+
 /// Root application widget.
 ///
-/// The full navigation, authentication and sale flow arrive in later tasks.
+/// Authentication/session wiring arrives in TASK-018; this shell establishes routes and the
+/// visual baseline.
 class SyncPosApp extends StatelessWidget {
   const SyncPosApp({super.key});
 
@@ -15,20 +20,12 @@ class SyncPosApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1E40AF)),
         useMaterial3: true,
       ),
-      home: const Scaffold(
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.point_of_sale, size: 64),
-              SizedBox(height: 16),
-              Text('SyncPOS', style: TextStyle(fontSize: 28)),
-              SizedBox(height: 8),
-              Text('Point de vente hors-ligne'),
-            ],
-          ),
-        ),
-      ),
+      initialRoute: '/login',
+      routes: {
+        '/login': (context) => const LoginPage(),
+        '/cashier': (context) => const CashierHomePage(),
+        '/manager': (context) => const ManagerHomePage(),
+      },
     );
   }
 }
