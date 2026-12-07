@@ -1,13 +1,35 @@
 import 'package:flutter/material.dart';
 
+import '../../auth/domain/session_user.dart';
+
 /// Manager shell. Catalogue, stock and reports arrive in later tasks.
 class ManagerHomePage extends StatelessWidget {
-  const ManagerHomePage({super.key});
+  const ManagerHomePage({
+    super.key,
+    required this.user,
+    required this.onLogout,
+  });
+
+  final SessionUser user;
+  final Future<void> Function() onLogout;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Espace manager')),
+      appBar: AppBar(
+        title: const Text('Espace manager'),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Center(child: Text(user.fullName)),
+          ),
+          IconButton(
+            tooltip: 'Se déconnecter',
+            onPressed: onLogout,
+            icon: const Icon(Icons.logout),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: const [

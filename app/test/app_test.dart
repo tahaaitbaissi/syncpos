@@ -1,26 +1,97 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:syncpos_app/app/app.dart';
+import 'package:syncpos_app/core/storage/session_store.dart';
+import 'package:syncpos_app/features/auth/application/session_controller.dart';
+import 'package:syncpos_app/features/auth/domain/session_user.dart';
+
+import 'support/fakes.dart';
 
 void main() {
+  const cashier = SessionUser(
+    id: 2,
+    username: 'cashier',
+    fullName: 'Karim Bennani',
+    role: 'ROLE_CASHIER',
+    active: true,
+  );
+  const manager = SessionUser(
+    id: 1,
+    username: 'manager',
+    fullName: 'Nadia El Fassi',
+    role: 'ROLE_MANAGER',
+    active: true,
+  );
+
   testWidgets('renders the SyncPOS login shell', (tester) async {
-    await tester.pumpWidget(const SyncPosApp());
+    final session = SessionController(
+      store: FakeSessionStore(),
+      authApi: FakeAuthApi(loginUser: cashier),
+    );
+
+    await tester.pumpWidget(SyncPosApp(sessionController: session));
+    await tester.pumpAndSettle();
 
     expect(find.text('SyncPOS'), findsOneWidget);
     expect(find.text('Point de vente hors-ligne'), findsOneWidget);
     expect(find.text('Se connecter'), findsOneWidget);
   });
 
-  testWidgets('opens the cashier and manager preview routes', (tester) async {
-    await tester.pumpWidget(const SyncPosApp());
+  testWidgets('cashier login opens the cashier home', (tester) async {
+    final session = SessionController(
+      store: FakeSessionStore(),
+      authApi: FakeAuthApi(loginUser: cashier),
+    );
 
-    await tester.tap(find.text('Aperçu caissier'));
+    await tester.pumpWidget(SyncPosApp(sessionController: session));
     await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'cashier');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Password123!');
+    await tester.tap(find.text('Se connecter'));
+    await tester.pumpAndSettle();
+
     expect(find.text('Espace caissier'), findsOneWidget);
+    expect(find.text('Karim Bennani'), findsOneWidget);
+  });
 
-    await tester.pageBack();
+  testWidgets('manager session opens the manager home', (tester) async {
+    final store = FakeSessionStore(
+      StoredSession(
+        accessToken: 'token',
+        user: manager.toJson(),
+        lastAuthenticatedAt: DateTime.now(),
+      ),
+    );
+    final session = SessionController(
+      store: store,
+      authApi: FakeAuthApi(meUser: manager),
+    );
+
+    await tester.pumpWidget(SyncPosApp(sessionController: session));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Aperçu manager'));
-    await tester.pumpAndSettle();
+
     expect(find.text('Espace manager'), findsOneWidget);
+    expect(find.text('Nadia El Fassi'), findsOneWidget);
+  });
+
+  testWidgets('expired offline window shows the reconnect screen', (tester) async {
+    final store = FakeSessionStore(
+      StoredSession(
+        accessToken: 'token',
+        user: manager.toJson(),
+        lastAuthenticatedAt: DateTime.now().subtract(const Duration(hours: 13)),
+      ),
+    );
+    final session = SessionController(
+      store: store,
+      authApi: FakeAuthApi(meError: Exception('offline')),
+    );
+
+    await tester.pumpWidget(SyncPosApp(sessionController: session));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Session hors-ligne expirée'), findsOneWidget);
+    expect(find.text('Se reconnecter'), findsOneWidget);
   });
 }

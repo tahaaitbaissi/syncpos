@@ -1,15 +1,52 @@
 import 'package:flutter/material.dart';
 
-import '../features/auth/presentation/login_page.dart';
-import '../features/cashier/presentation/cashier_home_page.dart';
-import '../features/manager/presentation/manager_home_page.dart';
+import '../core/api/api_client.dart';
+import '../core/config/app_config.dart';
+import '../core/storage/session_store.dart';
+import '../features/auth/application/session_controller.dart';
+import '../features/auth/data/auth_api.dart';
+import '../features/auth/presentation/auth_gate.dart';
 
 /// Root application widget.
-///
-/// Authentication/session wiring arrives in TASK-018; this shell establishes routes and the
-/// visual baseline.
-class SyncPosApp extends StatelessWidget {
-  const SyncPosApp({super.key});
+class SyncPosApp extends StatefulWidget {
+  const SyncPosApp({super.key, this.sessionController});
+
+  /// Injection point for tests; production builds create the real controller.
+  final SessionController? sessionController;
+
+  @override
+  State<SyncPosApp> createState() => _SyncPosAppState();
+}
+
+class _SyncPosAppState extends State<SyncPosApp> {
+  late final SessionController _session;
+  ApiClient? _client;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.sessionController != null) {
+      _session = widget.sessionController!;
+    } else {
+      final store = SecureSessionStore();
+      _client = ApiClient(
+        baseUrl: Uri.parse(AppConfig.apiBaseUrl),
+        sessionStore: store,
+      );
+      _session = SessionController(
+        store: store,
+        authApi: HttpAuthApi(_client!),
+      );
+    }
+    _session.restore();
+  }
+
+  @override
+  void dispose() {
+    _client?.close();
+    _session.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -20,12 +57,7 @@ class SyncPosApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1E40AF)),
         useMaterial3: true,
       ),
-      initialRoute: '/login',
-      routes: {
-        '/login': (context) => const LoginPage(),
-        '/cashier': (context) => const CashierHomePage(),
-        '/manager': (context) => const ManagerHomePage(),
-      },
+      home: AuthGate(session: _session),
     );
   }
 }

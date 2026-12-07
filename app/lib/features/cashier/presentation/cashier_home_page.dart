@@ -1,13 +1,35 @@
 import 'package:flutter/material.dart';
 
+import '../../auth/domain/session_user.dart';
+
 /// Cashier shell. The sale flow arrives in later tasks.
 class CashierHomePage extends StatelessWidget {
-  const CashierHomePage({super.key});
+  const CashierHomePage({
+    super.key,
+    required this.user,
+    required this.onLogout,
+  });
+
+  final SessionUser user;
+  final Future<void> Function() onLogout;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Espace caissier')),
+      appBar: AppBar(
+        title: const Text('Espace caissier'),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Center(child: Text(user.fullName)),
+          ),
+          IconButton(
+            tooltip: 'Se déconnecter',
+            onPressed: onLogout,
+            icon: const Icon(Icons.logout),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: const [
@@ -24,7 +46,7 @@ class CashierHomePage extends StatelessWidget {
           _ModuleCard(
             icon: Icons.inventory_2_outlined,
             title: 'Stock local',
-            subtitle: 'La base locale arrive à l’étape TASK-017.',
+            subtitle: 'La base locale est prête (TASK-017).',
           ),
         ],
       ),

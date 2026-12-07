@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 
-/// Login screen shell. Real authentication is wired in TASK-018.
+import '../application/session_controller.dart';
+
+/// Login screen backed by the real `/api/v1/auth/login` call.
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({super.key, required this.session});
+
+  final SessionController session;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -20,15 +24,24 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) {
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('La connexion réelle sera branchée à l’étape TASK-018.'),
-      ),
+    final success = await widget.session.login(
+      _username.text.trim(),
+      _password.text,
     );
+    if (!mounted) {
+      return;
+    }
+    if (!success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(widget.session.error ?? 'Connexion impossible.'),
+        ),
+      );
+    }
   }
 
   @override
@@ -63,6 +76,7 @@ class _LoginPageState extends State<LoginPage> {
                       const SizedBox(height: 24),
                       TextFormField(
                         controller: _username,
+                        enabled: !widget.session.busy,
                         decoration: const InputDecoration(
                           labelText: 'Identifiant',
                           prefixIcon: Icon(Icons.person_outline),
@@ -74,6 +88,7 @@ class _LoginPageState extends State<LoginPage> {
                       const SizedBox(height: 12),
                       TextFormField(
                         controller: _password,
+                        enabled: !widget.session.busy,
                         obscureText: true,
                         decoration: const InputDecoration(
                           labelText: 'Mot de passe',
@@ -85,18 +100,15 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                       const SizedBox(height: 20),
                       FilledButton.icon(
-                        onPressed: _submit,
-                        icon: const Icon(Icons.login),
-                        label: const Text('Se connecter'),
-                      ),
-                      const SizedBox(height: 8),
-                      TextButton(
-                        onPressed: () => Navigator.pushNamed(context, '/cashier'),
-                        child: const Text('Aperçu caissier'),
-                      ),
-                      TextButton(
-                        onPressed: () => Navigator.pushNamed(context, '/manager'),
-                        child: const Text('Aperçu manager'),
+                        onPressed: widget.session.busy ? null : _submit,
+                        icon: widget.session.busy
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.login),
+                        label: Text(widget.session.busy ? 'Connexion...' : 'Se connecter'),
                       ),
                     ],
                   ),
