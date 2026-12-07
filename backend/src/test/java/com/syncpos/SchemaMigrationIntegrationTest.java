@@ -50,7 +50,7 @@ class SchemaMigrationIntegrationTest extends AbstractIntegrationTest {
                 Long.class);
         Long productId = jdbcTemplate.queryForObject(
                 "insert into syncpos.products (category_id, name, barcode, price, stock_quantity) "
-                        + "values (?, 'Produit test', '6111234567890', ?, 0) returning id",
+                        + "values (?, 'Produit test', '9991234567890', ?, 0) returning id",
                 Long.class,
                 categoryId,
                 new BigDecimal("10.00"));
