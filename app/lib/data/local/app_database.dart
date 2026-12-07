@@ -319,4 +319,13 @@ class LocalCatalogueDao extends DatabaseAccessor<AppDatabase> with _$LocalCatalo
             product.barcode.contains(needle))
         .toList();
   }
+
+  Future<void> deactivateProduct(int id, DateTime now) {
+    return (update(localProducts)
+          ..where((table) => table.id.equals(id)))
+        .write(LocalProductsCompanion(
+      active: const Value(false),
+      updatedAt: Value(now),
+    ));
+  }
 }
