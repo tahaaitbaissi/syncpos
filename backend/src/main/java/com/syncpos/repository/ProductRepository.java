@@ -29,8 +29,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @Query("""
             select p from Product p
             where p.active = true
-              and (:q is null
-                   or lower(p.name) like lower(concat('%', :q, '%'))
+              and (lower(p.name) like lower(concat('%', :q, '%'))
                    or p.barcode like concat('%', :q, '%'))
               and (:categoryId is null or p.category.id = :categoryId)
               and p.updatedAt > :updatedSince

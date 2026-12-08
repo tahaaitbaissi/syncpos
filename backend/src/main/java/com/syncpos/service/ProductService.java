@@ -45,7 +45,7 @@ public class ProductService {
     @Transactional(readOnly = true)
     public Page<Product> search(
             String q, Long categoryId, Instant updatedSince, Pageable pageable) {
-        String query = q == null || q.isBlank() ? null : q.trim();
+        String query = q == null ? "" : q.trim();
         Instant effectiveUpdatedSince = updatedSince == null ? Instant.EPOCH : updatedSince;
         return productRepository.searchActive(
                 query, categoryId, effectiveUpdatedSince, pageable);

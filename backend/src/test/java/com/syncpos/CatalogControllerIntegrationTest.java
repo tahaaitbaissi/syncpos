@@ -59,6 +59,11 @@ class CatalogControllerIntegrationTest extends AbstractIntegrationTest {
                         .header(HttpHeaders.AUTHORIZATION, bearer(cashier)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].barcode").value("1234567890128"));
+
+        mockMvc.perform(get("/api/v1/products")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(cashier)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items").isArray());
     }
 
     @Test
