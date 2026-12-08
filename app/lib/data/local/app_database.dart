@@ -290,6 +290,52 @@ class LocalSaleDao extends DatabaseAccessor<AppDatabase> with _$LocalSaleDaoMixi
     return row.read(count) ?? 0;
   }
 
+  /// Number of sales permanently rejected by the server.
+  Future<int> failedCount() async {
+    final count = localTransactions.uuid.count();
+    final query = selectOnly(localTransactions)
+      ..addColumns([count])
+      ..where(localTransactions.status.equals('FAILED'));
+    final row = await query.getSingle();
+    return row.read(count) ?? 0;
+  }
+
+  /// Permanently failed sales, newest first, for manager/cashier review.
+  Future<List<LocalTransaction>> failedTransactions() {
+    return (select(localTransactions)
+          ..where((table) => table.status.equals('FAILED'))
+          ..orderBy([
+            (table) => OrderingTerm(
+                  expression: table.clientCreatedAt,
+                  mode: OrderingMode.desc,
+                ),
+          ]))
+        .get();
+  }
+
+  /// Resets a failed sale to PENDING and clears its retry window.
+  Future<void> retryFailed(String uuid) {
+    return transaction(() async {
+      await (update(localTransactions)
+            ..where((table) => table.uuid.equals(uuid)))
+          .write(
+        LocalTransactionsCompanion(
+          status: const Value('PENDING'),
+          attemptCount: const Value(0),
+          nextAttemptAt: const Value(null),
+        ),
+      );
+      await (update(syncQueueEntries)
+            ..where((table) => table.transactionUuid.equals(uuid)))
+          .write(
+        SyncQueueEntriesCompanion(
+          attempts: const Value(0),
+          nextAttemptAt: const Value(null),
+        ),
+      );
+    });
+  }
+
   /// PENDING sales whose retry window is due, oldest first.
   Future<List<LocalTransaction>> pendingTransactions({
     int limit = 100,

@@ -135,6 +135,36 @@ void main() {
     expect(queue.map((entry) => entry.transactionUuid), ['sale-a', 'sale-b']);
   });
 
+  test('failed sales stay visible and manual retry resets the window', () async {
+    await seedProduct(stock: 5);
+    await db.localSaleDao.createSale(
+      uuid: 'sale-failed',
+      paymentMethod: 'CASH',
+      clientCreatedAt: DateTime(2026, 12, 7, 10),
+      reportedTotalCents: 650,
+      totalCents: 650,
+      globalDiscountCents: 0,
+      lines: [line(quantity: 1)],
+      now: DateTime(2026, 12, 7, 10),
+    );
+
+    await db.localSaleDao.markFailed('sale-failed', 'Stock central insuffisant.');
+
+    expect(await db.localSaleDao.failedCount(), 1);
+    final failed = await db.localSaleDao.failedTransactions();
+    expect(failed.single.uuid, 'sale-failed');
+    expect(failed.single.lastError, 'Stock central insuffisant.');
+
+    await db.localSaleDao.retryFailed('sale-failed');
+
+    final retried = await db.localSaleDao.transactionByUuid('sale-failed');
+    expect(retried?.status, 'PENDING');
+    expect(retried?.attemptCount, 0);
+    expect(retried?.nextAttemptAt, isNull);
+    expect(await db.localSaleDao.failedCount(), 0);
+    expect(await db.localSaleDao.pendingCount(), 1);
+  });
+
   test('catalogue search works by name and barcode', () async {
     await seedProduct();
 

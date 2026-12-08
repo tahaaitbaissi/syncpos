@@ -11,6 +11,7 @@ import '../../catalogue/data/catalogue_remote.dart';
 import '../../catalogue/data/catalogue_repository.dart';
 import '../../sale/presentation/sale_page.dart';
 import '../../sync/application/batch_sync_service.dart';
+import '../../sync/presentation/sync_page.dart';
 
 /// Cashier shell and dashboard.
 class CashierHomePage extends StatefulWidget {
@@ -38,19 +39,28 @@ class CashierHomePage extends StatefulWidget {
 class _CashierHomePageState extends State<CashierHomePage> {
   final _selected = ValueNotifier<int>(0);
   var _pendingCount = 0;
+  var _failedCount = 0;
   var _syncing = false;
   var _syncState = SyncBadgeState.offline;
 
   @override
   void initState() {
     super.initState();
+    _selected.addListener(_onDestinationChanged);
     _refreshPendingCount();
   }
 
   @override
   void dispose() {
+    _selected.removeListener(_onDestinationChanged);
     _selected.dispose();
     super.dispose();
+  }
+
+  void _onDestinationChanged() {
+    if (_selected.value == 0) {
+      _refreshPendingCount();
+    }
   }
 
   Future<void> _refreshPendingCount() async {
@@ -59,13 +69,19 @@ class _CashierHomePageState extends State<CashierHomePage> {
       return;
     }
     final pending = await saleDao.pendingCount();
+    final failed = await saleDao.failedCount();
     if (!mounted) {
       return;
     }
     setState(() {
       _pendingCount = pending;
-      if (!_syncing && pending > 0) {
-        _syncState = SyncBadgeState.offline;
+      _failedCount = failed;
+      if (!_syncing) {
+        _syncState = failed > 0
+            ? SyncBadgeState.failed
+            : pending > 0
+                ? SyncBadgeState.offline
+                : _syncState;
       }
     });
   }
@@ -87,6 +103,10 @@ class _CashierHomePageState extends State<CashierHomePage> {
     await _refreshPendingCount();
   }
 
+  void _openSyncPage() {
+    _selected.value = 2;
+  }
+
   Future<void> _syncNow() async {
     final syncService = widget.syncService;
     if (syncService == null || _syncing) {
@@ -99,13 +119,15 @@ class _CashierHomePageState extends State<CashierHomePage> {
     try {
       final result = await syncService.syncPending();
       final pending = await widget.saleDao?.pendingCount() ?? _pendingCount;
+      final failed = await widget.saleDao?.failedCount() ?? _failedCount;
       if (!mounted) {
         return;
       }
       setState(() {
         _pendingCount = pending;
+        _failedCount = failed;
         _syncing = false;
-        _syncState = result.paused || result.retry > 0
+        _syncState = result.paused || result.retry > 0 || failed > 0
             ? SyncBadgeState.failed
             : pending == 0
                 ? SyncBadgeState.online
@@ -142,7 +164,7 @@ class _CashierHomePageState extends State<CashierHomePage> {
       selectedIndex: _selected,
       syncState: _syncState,
       pendingSyncCount: _pendingCount,
-      onSyncTap: _syncNow,
+      onSyncTap: _openSyncPage,
       destinations: [
         ShellDestination(
           label: 'Tableau de bord',
@@ -169,11 +191,10 @@ class _CashierHomePageState extends State<CashierHomePage> {
         ShellDestination(
           label: 'Synchronisation',
           icon: Icons.sync_outlined,
-          builder: (context) => const ComingSoonPage(
-            eyebrow: 'Réseau',
-            title: 'Synchronisation',
-            description: 'Suivez la file locale et envoyez les ventes dès que le réseau revient.',
-            icon: Icons.sync_outlined,
+          builder: (context) => SyncPage(
+            saleDao: widget.saleDao,
+            syncService: widget.syncService,
+            onQueueChanged: _refreshPendingCount,
           ),
         ),
         ShellDestination(
