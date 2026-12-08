@@ -280,6 +280,127 @@ class LocalSaleDao extends DatabaseAccessor<AppDatabase> with _$LocalSaleDaoMixi
         .get();
   }
 
+  /// Number of sales waiting for sync.
+  Future<int> pendingCount() async {
+    final count = localTransactions.uuid.count();
+    final query = selectOnly(localTransactions)
+      ..addColumns([count])
+      ..where(localTransactions.status.equals('PENDING'));
+    final row = await query.getSingle();
+    return row.read(count) ?? 0;
+  }
+
+  /// PENDING sales whose retry window is due, oldest first.
+  Future<List<LocalTransaction>> pendingTransactions({
+    int limit = 100,
+    DateTime? now,
+  }) async {
+    final due = now ?? DateTime.now();
+    final queue = await (select(syncQueueEntries)
+          ..where((entry) =>
+              entry.nextAttemptAt.isNull() |
+              entry.nextAttemptAt.isSmallerOrEqualValue(due))
+          ..orderBy([
+            (table) => OrderingTerm(expression: table.createdAt),
+            (table) => OrderingTerm(expression: table.id),
+          ])
+          ..limit(limit))
+        .get();
+    if (queue.isEmpty) {
+      return const [];
+    }
+    final uuids = queue.map((entry) => entry.transactionUuid).toList();
+    final transactions = await (select(localTransactions)
+          ..where((table) =>
+              table.uuid.isIn(uuids) & table.status.equals('PENDING')))
+        .get();
+    final byUuid = {
+      for (final transaction in transactions) transaction.uuid: transaction,
+    };
+    return [
+      for (final entry in queue)
+        if (byUuid[entry.transactionUuid] != null) byUuid[entry.transactionUuid]!,
+    ];
+  }
+
+  /// Marks an accepted or duplicate sale as synced and removes it from the queue.
+  Future<void> markSynced(String uuid, DateTime now) {
+    return transaction(() async {
+      await (update(localTransactions)
+            ..where((table) => table.uuid.equals(uuid)))
+          .write(
+        LocalTransactionsCompanion(
+          status: const Value('SYNCED'),
+          syncedAt: Value(now),
+          lastError: const Value(null),
+          nextAttemptAt: const Value(null),
+        ),
+      );
+      await (delete(syncQueueEntries)
+            ..where((table) => table.transactionUuid.equals(uuid)))
+          .go();
+    });
+  }
+
+  /// Marks a permanent rejection. The queue row stays for manager review.
+  Future<void> markFailed(String uuid, String message) {
+    return transaction(() async {
+      final current = await transactionByUuid(uuid);
+      final attempts = (current?.attemptCount ?? 0) + 1;
+      await (update(localTransactions)
+            ..where((table) => table.uuid.equals(uuid)))
+          .write(
+        LocalTransactionsCompanion(
+          status: const Value('FAILED'),
+          lastError: Value(message),
+          attemptCount: Value(attempts),
+          nextAttemptAt: const Value(null),
+        ),
+      );
+      await (update(syncQueueEntries)
+            ..where((table) => table.transactionUuid.equals(uuid)))
+          .write(
+        SyncQueueEntriesCompanion(
+          attempts: Value(attempts),
+          lastError: Value(message),
+          nextAttemptAt: const Value(null),
+        ),
+      );
+    });
+  }
+
+  /// Keeps a retryable sale PENDING and schedules the next attempt.
+  Future<void> markRetry(
+    String uuid,
+    String message,
+    DateTime nextAttemptAt,
+    DateTime now,
+  ) {
+    return transaction(() async {
+      final current = await transactionByUuid(uuid);
+      final attempts = (current?.attemptCount ?? 0) + 1;
+      await (update(localTransactions)
+            ..where((table) => table.uuid.equals(uuid)))
+          .write(
+        LocalTransactionsCompanion(
+          status: const Value('PENDING'),
+          lastError: Value(message),
+          attemptCount: Value(attempts),
+          nextAttemptAt: Value(nextAttemptAt),
+        ),
+      );
+      await (update(syncQueueEntries)
+            ..where((table) => table.transactionUuid.equals(uuid)))
+          .write(
+        SyncQueueEntriesCompanion(
+          attempts: Value(attempts),
+          lastError: Value(message),
+          nextAttemptAt: Value(nextAttemptAt),
+        ),
+      );
+    });
+  }
+
   Future<LocalTransaction?> transactionByUuid(String uuid) {
     return (select(localTransactions)
           ..where((table) => table.uuid.equals(uuid)))

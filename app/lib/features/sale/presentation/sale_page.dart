@@ -46,6 +46,7 @@ class _SalePageState extends State<SalePage> {
   int? _selectedCategoryId;
   bool _loading = true;
   bool _committing = false;
+  late int _pendingSyncCount = widget.pendingSyncCount;
   String? _error;
 
   @override
@@ -386,7 +387,12 @@ class _SalePageState extends State<SalePage> {
       final soldQuantities = <int, int>{
         for (final line in cart.lines) line.item.productId: line.quantity,
       };
+      final pending = await saleDao.pendingCount();
+      if (!mounted) {
+        return uuid;
+      }
       setState(() {
+        _pendingSyncCount = pending;
         _items = _items.map((item) {
           final sold = soldQuantities[item.productId] ?? 0;
           if (sold == 0) {
@@ -447,8 +453,10 @@ class _SalePageState extends State<SalePage> {
                 _SaleTopBar(
                   user: widget.user,
                   search: _search,
-                  syncState: widget.syncState,
-                  pendingSyncCount: widget.pendingSyncCount,
+                  syncState: _pendingSyncCount > 0
+                      ? SyncBadgeState.offline
+                      : widget.syncState,
+                  pendingSyncCount: _pendingSyncCount,
                   onLogout: widget.onLogout,
                   onChanged: (_) => setState(() {}),
                   onSubmitted: _onScan,

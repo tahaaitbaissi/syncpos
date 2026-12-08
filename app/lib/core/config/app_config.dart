@@ -8,4 +8,10 @@ class AppConfig {
     'API_BASE_URL',
     defaultValue: 'http://localhost:8080',
   );
+
+  /// Stable terminal identifier used only for sync diagnostics.
+  static const deviceId = String.fromEnvironment(
+    'SYNCPOS_DEVICE_ID',
+    defaultValue: 'POS-LOCAL-01',
+  );
 }

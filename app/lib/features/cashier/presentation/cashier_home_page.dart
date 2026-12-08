@@ -10,6 +10,7 @@ import '../../auth/domain/session_user.dart';
 import '../../catalogue/data/catalogue_remote.dart';
 import '../../catalogue/data/catalogue_repository.dart';
 import '../../sale/presentation/sale_page.dart';
+import '../../sync/application/batch_sync_service.dart';
 
 /// Cashier shell and dashboard.
 class CashierHomePage extends StatefulWidget {
@@ -20,6 +21,7 @@ class CashierHomePage extends StatefulWidget {
     this.catalogue,
     this.catalogueRepository,
     this.saleDao,
+    this.syncService,
   });
 
   final SessionUser user;
@@ -27,6 +29,7 @@ class CashierHomePage extends StatefulWidget {
   final CatalogueRemote? catalogue;
   final CatalogueRepository? catalogueRepository;
   final LocalSaleDao? saleDao;
+  final BatchSyncService? syncService;
 
   @override
   State<CashierHomePage> createState() => _CashierHomePageState();
@@ -34,11 +37,37 @@ class CashierHomePage extends StatefulWidget {
 
 class _CashierHomePageState extends State<CashierHomePage> {
   final _selected = ValueNotifier<int>(0);
+  var _pendingCount = 0;
+  var _syncing = false;
+  var _syncState = SyncBadgeState.offline;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshPendingCount();
+  }
 
   @override
   void dispose() {
     _selected.dispose();
     super.dispose();
+  }
+
+  Future<void> _refreshPendingCount() async {
+    final saleDao = widget.saleDao;
+    if (saleDao == null) {
+      return;
+    }
+    final pending = await saleDao.pendingCount();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _pendingCount = pending;
+      if (!_syncing && pending > 0) {
+        _syncState = SyncBadgeState.offline;
+      }
+    });
   }
 
   Future<void> _openSale() async {
@@ -50,9 +79,59 @@ class _CashierHomePageState extends State<CashierHomePage> {
           catalogue: widget.catalogue,
           catalogueRepository: widget.catalogueRepository,
           saleDao: widget.saleDao,
+          syncState: _syncState,
+          pendingSyncCount: _pendingCount,
         ),
       ),
     );
+    await _refreshPendingCount();
+  }
+
+  Future<void> _syncNow() async {
+    final syncService = widget.syncService;
+    if (syncService == null || _syncing) {
+      return;
+    }
+    setState(() {
+      _syncing = true;
+      _syncState = SyncBadgeState.syncing;
+    });
+    try {
+      final result = await syncService.syncPending();
+      final pending = await widget.saleDao?.pendingCount() ?? _pendingCount;
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _pendingCount = pending;
+        _syncing = false;
+        _syncState = result.paused || result.retry > 0
+            ? SyncBadgeState.failed
+            : pending == 0
+                ? SyncBadgeState.online
+                : SyncBadgeState.offline;
+      });
+      final message = result.message ??
+          (result.sent == 0
+              ? 'Aucune vente en attente.'
+              : 'Synchronisation terminée.');
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _syncing = false;
+        _syncState = SyncBadgeState.failed;
+      });
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Synchronisation impossible. Réessayez.')),
+        );
+    }
   }
 
   @override
@@ -61,14 +140,19 @@ class _CashierHomePageState extends State<CashierHomePage> {
       user: widget.user,
       onLogout: widget.onLogout,
       selectedIndex: _selected,
+      syncState: _syncState,
+      pendingSyncCount: _pendingCount,
+      onSyncTap: _syncNow,
       destinations: [
         ShellDestination(
           label: 'Tableau de bord',
           icon: Icons.space_dashboard_outlined,
           builder: (context) => _CashierDashboard(
             user: widget.user,
+            pendingCount: _pendingCount,
+            syncing: _syncing,
             onNewSale: _openSale,
-            onSync: () => _selected.value = 2,
+            onSync: _syncNow,
             onCatalogue: () => _selected.value = 3,
           ),
         ),
@@ -110,12 +194,16 @@ class _CashierHomePageState extends State<CashierHomePage> {
 class _CashierDashboard extends StatelessWidget {
   const _CashierDashboard({
     required this.user,
+    required this.pendingCount,
+    required this.syncing,
     required this.onNewSale,
     required this.onSync,
     required this.onCatalogue,
   });
 
   final SessionUser user;
+  final int pendingCount;
+  final bool syncing;
   final VoidCallback onNewSale;
   final VoidCallback onSync;
   final VoidCallback onCatalogue;
@@ -137,9 +225,15 @@ class _CashierDashboard extends StatelessWidget {
               label: const Text('Nouvelle vente'),
             ),
             OutlinedButton.icon(
-              onPressed: onSync,
-              icon: const Icon(Icons.sync, size: 18),
-              label: const Text('Synchroniser'),
+              onPressed: syncing ? null : onSync,
+              icon: syncing
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.sync, size: 18),
+              label: Text(syncing ? 'Synchronisation…' : 'Synchroniser'),
             ),
           ],
         ),
@@ -166,11 +260,15 @@ class _CashierDashboard extends StatelessWidget {
                 ),
                 SizedBox(
                   width: cardWidth,
-                  child: const MetricCard(
+                  child: MetricCard(
                     label: 'En attente de sync',
-                    value: '0',
-                    caption: 'File locale vide',
-                    tone: MetricTone.success,
+                    value: '$pendingCount',
+                    caption: pendingCount == 0
+                        ? 'File locale vide'
+                        : 'Vente${pendingCount > 1 ? 's' : ''} à envoyer',
+                    tone: pendingCount == 0
+                        ? MetricTone.success
+                        : MetricTone.warning,
                   ),
                 ),
                 SizedBox(

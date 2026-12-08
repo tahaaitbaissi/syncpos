@@ -12,6 +12,8 @@ import '../features/auth/data/auth_api.dart';
 import '../features/auth/presentation/auth_gate.dart';
 import '../features/catalogue/data/catalogue_remote.dart';
 import '../features/catalogue/data/catalogue_repository.dart';
+import '../features/sync/application/batch_sync_service.dart';
+import '../features/sync/data/sync_api.dart';
 
 /// Root application widget.
 class SyncPosApp extends StatefulWidget {
@@ -31,6 +33,7 @@ class _SyncPosAppState extends State<SyncPosApp> {
   AppDatabase? _database;
   CatalogueRepository? _catalogueRepository;
   LocalSaleDao? _saleDao;
+  BatchSyncService? _syncService;
 
   @override
   void initState() {
@@ -53,6 +56,10 @@ class _SyncPosAppState extends State<SyncPosApp> {
       _catalogueRepository = CatalogueRepository(
         local: _database!.localCatalogueDao,
         remote: _catalogue!,
+      );
+      _syncService = BatchSyncService(
+        local: _saleDao!,
+        api: HttpSyncApi(_client!),
       );
     }
     _session.restore();
@@ -79,6 +86,7 @@ class _SyncPosAppState extends State<SyncPosApp> {
         catalogue: _catalogue,
         catalogueRepository: _catalogueRepository,
         saleDao: _saleDao,
+        syncService: _syncService,
       ),
     );
   }
