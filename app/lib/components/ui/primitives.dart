@@ -16,13 +16,13 @@ class BrandMark extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: onDark ? Colors.white : DesignTokens.accent,
+        color: onDark ? Colors.white : DesignTokens.accentPrimary,
         borderRadius: BorderRadius.circular(size * 0.28),
       ),
       child: Text(
         'S',
         style: TextStyle(
-          color: onDark ? DesignTokens.accent : Colors.white,
+          color: onDark ? DesignTokens.accentPrimary : Colors.white,
           fontSize: size * 0.5,
           fontWeight: FontWeight.w700,
           height: 1,
@@ -37,7 +37,7 @@ class Panel extends StatelessWidget {
   const Panel({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(20),
+    this.padding = const EdgeInsets.all(DesignTokens.cardPadding),
     this.color,
   });
 
@@ -50,9 +50,9 @@ class Panel extends StatelessWidget {
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: color ?? DesignTokens.surface,
+        color: color ?? DesignTokens.bgSurface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: DesignTokens.border),
+        border: Border.all(color: DesignTokens.borderSubtle),
       ),
       child: child,
     );
@@ -124,21 +124,18 @@ class MetricCard extends StatelessWidget {
       MetricTone.success => DesignTokens.statusSuccess,
     };
     return Panel(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(DesignTokens.cardPadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label.toUpperCase(), style: theme.textTheme.labelSmall),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           Text(
             value,
-            style: theme.textTheme.headlineSmall?.copyWith(
-              color: valueColor,
-              fontWeight: FontWeight.w700,
-            ),
+            style: theme.textTheme.displaySmall?.copyWith(color: valueColor),
           ),
           if (caption != null) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: 4),
             Text(caption!, style: theme.textTheme.bodySmall),
           ],
         ],
@@ -162,6 +159,7 @@ class StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final color = switch (tone) {
       MetricTone.neutral => DesignTokens.textSecondary,
       MetricTone.warning => DesignTokens.statusWarning,
@@ -169,10 +167,10 @@ class StatusPill extends StatelessWidget {
       MetricTone.success => DesignTokens.statusSuccess,
     };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(DesignTokens.radiusPill),
         border: Border.all(color: color.withValues(alpha: 0.22)),
       ),
       child: Row(
@@ -186,14 +184,93 @@ class StatusPill extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
+            style: theme.textTheme.labelSmall?.copyWith(
               color: color,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Live sync telemetry required by the terminal top bar.
+enum SyncBadgeState { online, offline, syncing, failed }
+
+class SyncStatusPill extends StatelessWidget {
+  const SyncStatusPill({
+    super.key,
+    required this.state,
+    this.pendingCount = 0,
+    this.compact = false,
+    this.onTap,
+  });
+
+  final SyncBadgeState state;
+  final int pendingCount;
+  final bool compact;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final (color, icon, label) = switch (state) {
+      SyncBadgeState.online => (
+          DesignTokens.syncOnline,
+          Icons.cloud_done_outlined,
+          compact ? 'En ligne' : 'EN LIGNE — SYNCHRONISÉ',
+        ),
+      SyncBadgeState.offline => (
+          DesignTokens.syncOffline,
+          Icons.cloud_off_outlined,
+          compact
+              ? 'Hors ligne · $pendingCount'
+              : 'HORS LIGNE — MODE LOCAL · $pendingCount EN ATTENTE',
+        ),
+      SyncBadgeState.syncing => (
+          DesignTokens.syncSyncing,
+          Icons.sync,
+          compact ? 'Synchro...' : 'SYNCHRONISATION EN COURS...',
+        ),
+      SyncBadgeState.failed => (
+          DesignTokens.syncFailed,
+          Icons.error_outline,
+          compact ? 'Échec' : 'ÉCHEC — NOUVELLE TENTATIVE',
+        ),
+    };
+
+    final content = Container(
+      height: 30,
+      padding: const EdgeInsets.symmetric(horizontal: 9),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(DesignTokens.radiusPill),
+        border: Border.all(color: color.withValues(alpha: 0.24)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: color),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (onTap == null) {
+      return content;
+    }
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(DesignTokens.radiusPill),
+      child: content,
     );
   }
 }
@@ -222,15 +299,15 @@ class EmptyState extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 44,
-            height: 44,
+            width: 40,
+            height: 40,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: DesignTokens.canvas,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: DesignTokens.border),
+              color: DesignTokens.bgSurfaceMuted,
+              borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+              border: Border.all(color: DesignTokens.borderSubtle),
             ),
-            child: Icon(icon, size: 22, color: DesignTokens.textSecondary),
+            child: Icon(icon, size: 20, color: DesignTokens.textSecondary),
           ),
           const SizedBox(height: 14),
           Text(title, style: theme.textTheme.titleMedium),
@@ -299,8 +376,13 @@ class PageHeader extends StatelessWidget {
           children: [
             Text(title, style: theme.textTheme.displaySmall),
             if (description != null) ...[
-              const SizedBox(height: 6),
-              Text(description!, style: theme.textTheme.bodyMedium),
+              const SizedBox(height: 4),
+              Text(
+                description!,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: DesignTokens.textSecondary,
+                ),
+              ),
             ],
           ],
         );

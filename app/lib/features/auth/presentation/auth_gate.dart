@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../cashier/presentation/cashier_home_page.dart';
+import '../../catalogue/data/catalogue_remote.dart';
 import '../../manager/presentation/manager_home_page.dart';
 import '../application/session_controller.dart';
 import 'login_page.dart';
@@ -8,9 +9,10 @@ import 'session_expired_page.dart';
 
 /// Chooses the visible screen from the session state and role.
 class AuthGate extends StatelessWidget {
-  const AuthGate({super.key, required this.session});
+  const AuthGate({super.key, required this.session, this.catalogue});
 
   final SessionController session;
+  final CatalogueRemote? catalogue;
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +35,7 @@ class AuthGate extends StatelessWidget {
           return CashierHomePage(
             user: user,
             onLogout: session.logout,
+            catalogue: catalogue,
           );
         }
         if (user.isManager) {

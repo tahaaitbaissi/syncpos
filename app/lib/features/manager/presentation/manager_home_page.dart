@@ -114,7 +114,7 @@ class _ManagerDashboard extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 26),
+        const SizedBox(height: DesignTokens.gridGap),
         LayoutBuilder(
           builder: (context, constraints) {
             final width = constraints.maxWidth;
@@ -124,8 +124,8 @@ class _ManagerDashboard extends StatelessWidget {
                     ? (width - 16) / 2
                     : width;
             return Wrap(
-              spacing: 16,
-              runSpacing: 16,
+              spacing: DesignTokens.gridGap,
+              runSpacing: DesignTokens.gridGap,
               children: [
                 SizedBox(
                   width: cardWidth,
@@ -157,7 +157,7 @@ class _ManagerDashboard extends StatelessWidget {
             );
           },
         ),
-        const SizedBox(height: 26),
+        const SizedBox(height: DesignTokens.gridGap),
         LayoutBuilder(
           builder: (context, constraints) {
             final twoColumns = constraints.maxWidth >= 680;
@@ -215,7 +215,7 @@ class _ManagerDashboard extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     'Le catalogue local est prêt ; sa synchronisation sera activée avec l’écran catalogue.',
-                    style: theme.textTheme.bodySmall?.copyWith(color: DesignTokens.textMuted),
+                    style: theme.textTheme.bodySmall?.copyWith(color: DesignTokens.textSecondary),
                   ),
                 ],
               ),
@@ -226,13 +226,13 @@ class _ManagerDashboard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(flex: 3, child: activity),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: DesignTokens.gridGap),
                   Expanded(flex: 2, child: shortcuts),
                 ],
               );
             }
             return Column(
-              children: [activity, const SizedBox(height: 16), shortcuts],
+              children: [activity, const SizedBox(height: DesignTokens.gridGap), shortcuts],
             );
           },
         ),
@@ -278,7 +278,7 @@ class _ShortcutRow extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, size: 18, color: DesignTokens.textMuted),
+              const Icon(Icons.chevron_right, size: 18, color: DesignTokens.textSecondary),
             ],
           ),
         ),

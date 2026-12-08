@@ -31,7 +31,7 @@ class ComingSoonPage extends StatelessWidget {
             StatusPill(label: 'Bientôt disponible', tone: MetricTone.warning),
           ],
         ),
-        const SizedBox(height: 26),
+        const SizedBox(height: DesignTokens.gridGap),
         Panel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -48,7 +48,7 @@ class ComingSoonPage extends StatelessWidget {
               const SizedBox(height: 14),
               Text(
                 'En attendant, utilisez le tableau de bord pour accéder aux actions disponibles.',
-                style: theme.textTheme.bodySmall?.copyWith(color: DesignTokens.textMuted),
+                style: theme.textTheme.bodySmall?.copyWith(color: DesignTokens.textSecondary),
               ),
             ],
           ),

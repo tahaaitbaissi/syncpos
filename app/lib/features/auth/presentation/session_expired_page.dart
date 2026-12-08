@@ -37,9 +37,9 @@ class SessionExpiredPage extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     decoration: BoxDecoration(
-                      color: DesignTokens.canvas,
+                      color: DesignTokens.bgCanvas,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: DesignTokens.border),
+                      border: Border.all(color: DesignTokens.borderSubtle),
                     ),
                     child: Row(
                       children: [

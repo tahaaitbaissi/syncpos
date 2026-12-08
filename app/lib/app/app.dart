@@ -7,6 +7,7 @@ import '../core/theme/app_theme.dart';
 import '../features/auth/application/session_controller.dart';
 import '../features/auth/data/auth_api.dart';
 import '../features/auth/presentation/auth_gate.dart';
+import '../features/catalogue/data/catalogue_remote.dart';
 
 /// Root application widget.
 class SyncPosApp extends StatefulWidget {
@@ -22,6 +23,7 @@ class SyncPosApp extends StatefulWidget {
 class _SyncPosAppState extends State<SyncPosApp> {
   late final SessionController _session;
   ApiClient? _client;
+  CatalogueRemote? _catalogue;
 
   @override
   void initState() {
@@ -38,6 +40,7 @@ class _SyncPosAppState extends State<SyncPosApp> {
         store: store,
         authApi: HttpAuthApi(_client!),
       );
+      _catalogue = HttpCatalogueRemote(_client!);
     }
     _session.restore();
   }
@@ -55,7 +58,7 @@ class _SyncPosAppState extends State<SyncPosApp> {
       title: 'SyncPOS',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
-      home: AuthGate(session: _session),
+      home: AuthGate(session: _session, catalogue: _catalogue),
     );
   }
 }

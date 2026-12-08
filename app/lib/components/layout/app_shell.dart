@@ -25,12 +25,18 @@ class AppShell extends StatefulWidget {
     required this.onLogout,
     required this.destinations,
     this.selectedIndex,
+    this.syncState = SyncBadgeState.offline,
+    this.pendingSyncCount = 0,
+    this.onSyncTap,
   });
 
   final SessionUser user;
   final Future<void> Function() onLogout;
   final List<ShellDestination> destinations;
   final ValueNotifier<int>? selectedIndex;
+  final SyncBadgeState syncState;
+  final int pendingSyncCount;
+  final VoidCallback? onSyncTap;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -90,10 +96,13 @@ class _AppShellState extends State<AppShell> {
                         title: destination.label,
                         user: widget.user,
                         onLogout: widget.onLogout,
+                        syncState: widget.syncState,
+                        pendingSyncCount: widget.pendingSyncCount,
+                        onSyncTap: widget.onSyncTap,
                       ),
                       Expanded(
                         child: SingleChildScrollView(
-                          padding: const EdgeInsets.fromLTRB(32, 30, 32, 40),
+                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                           child: Center(
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 1120),
@@ -120,15 +129,28 @@ class _AppShellState extends State<AppShell> {
               ],
             ),
             actions: [
+              SyncStatusPill(
+                state: widget.syncState,
+                pendingCount: widget.pendingSyncCount,
+                compact: true,
+                onTap: widget.onSyncTap,
+              ),
+              const SizedBox(width: 4),
               IconButton(
                 tooltip: 'Se déconnecter',
                 onPressed: widget.onLogout,
                 icon: const Icon(Icons.logout, size: 20),
               ),
+              const SizedBox(width: 4),
             ],
           ),
           body: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+            padding: const EdgeInsets.fromLTRB(
+              DesignTokens.screenPadding,
+              DesignTokens.screenPadding,
+              DesignTokens.screenPadding,
+              24,
+            ),
             child: destination.builder(context),
           ),
           bottomNavigationBar: NavigationBar(
@@ -168,10 +190,10 @@ class _Sidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      width: 228,
+      width: 220,
       decoration: const BoxDecoration(
-        color: DesignTokens.surface,
-        border: Border(right: BorderSide(color: DesignTokens.border)),
+        color: DesignTokens.bgSurface,
+        border: Border(right: BorderSide(color: DesignTokens.borderSubtle)),
       ),
       child: SafeArea(
         child: Column(
@@ -247,7 +269,7 @@ class _Sidebar extends StatelessWidget {
               child: Text(
                 'Version locale 0.1.0',
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: DesignTokens.textMuted,
+                  color: DesignTokens.textSecondary,
                 ),
               ),
             ),
@@ -272,21 +294,22 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = selected ? DesignTokens.accent : DesignTokens.textSecondary;
+    final color = selected ? DesignTokens.accentPrimary : DesignTokens.textSecondary;
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
       child: Material(
-        color: selected ? DesignTokens.accentSubtle : Colors.transparent,
+        color: selected ? DesignTokens.bgSurfaceMuted : Colors.transparent,
         borderRadius: BorderRadius.circular(8),
         child: InkWell(
           borderRadius: BorderRadius.circular(8),
           onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: DesignTokens.touchTarget),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(
               children: [
-                Icon(destination.icon, size: 19, color: color),
-                const SizedBox(width: 11),
+                Icon(destination.icon, size: 20, color: color),
+                const SizedBox(width: 10),
                 Text(
                   destination.label,
                   style: theme.textTheme.bodyMedium?.copyWith(
@@ -308,26 +331,38 @@ class _TopBar extends StatelessWidget {
     required this.title,
     required this.user,
     required this.onLogout,
+    required this.syncState,
+    required this.pendingSyncCount,
+    this.onSyncTap,
   });
 
   final String title;
   final SessionUser user;
   final Future<void> Function() onLogout;
+  final SyncBadgeState syncState;
+  final int pendingSyncCount;
+  final VoidCallback? onSyncTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      height: 64,
-      padding: const EdgeInsets.symmetric(horizontal: 32),
+      height: 56,
+      padding: const EdgeInsets.symmetric(horizontal: DesignTokens.screenPadding),
       decoration: const BoxDecoration(
-        color: DesignTokens.surface,
-        border: Border(bottom: BorderSide(color: DesignTokens.border)),
+        color: DesignTokens.bgSurface,
+        border: Border(bottom: BorderSide(color: DesignTokens.borderSubtle)),
       ),
       child: Row(
         children: [
           Text(title, style: theme.textTheme.titleMedium),
           const Spacer(),
+          SyncStatusPill(
+            state: syncState,
+            pendingCount: pendingSyncCount,
+            onTap: onSyncTap,
+          ),
+          const SizedBox(width: 16),
           Text(
             user.fullName,
             style: theme.textTheme.bodySmall?.copyWith(
@@ -340,7 +375,7 @@ class _TopBar extends StatelessWidget {
             '· ${user.isManager ? 'Manager' : 'Caissier'}',
             style: theme.textTheme.bodySmall,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 4),
           IconButton(
             tooltip: 'Se déconnecter',
             onPressed: onLogout,

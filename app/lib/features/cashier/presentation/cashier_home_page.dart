@@ -6,6 +6,8 @@ import '../../../components/ui/primitives.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_format.dart';
 import '../../auth/domain/session_user.dart';
+import '../../catalogue/data/catalogue_remote.dart';
+import '../../sale/presentation/sale_page.dart';
 
 /// Cashier shell and dashboard.
 class CashierHomePage extends StatefulWidget {
@@ -13,10 +15,12 @@ class CashierHomePage extends StatefulWidget {
     super.key,
     required this.user,
     required this.onLogout,
+    this.catalogue,
   });
 
   final SessionUser user;
   final Future<void> Function() onLogout;
+  final CatalogueRemote? catalogue;
 
   @override
   State<CashierHomePage> createState() => _CashierHomePageState();
@@ -31,6 +35,18 @@ class _CashierHomePageState extends State<CashierHomePage> {
     super.dispose();
   }
 
+  Future<void> _openSale() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => SalePage(
+          user: widget.user,
+          onLogout: widget.onLogout,
+          catalogue: widget.catalogue,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AppShell(
@@ -43,7 +59,7 @@ class _CashierHomePageState extends State<CashierHomePage> {
           icon: Icons.space_dashboard_outlined,
           builder: (context) => _CashierDashboard(
             user: widget.user,
-            onNewSale: () => _selected.value = 1,
+            onNewSale: _openSale,
             onSync: () => _selected.value = 2,
             onCatalogue: () => _selected.value = 3,
           ),
@@ -105,7 +121,7 @@ class _CashierDashboard extends StatelessWidget {
       children: [
         PageHeader(
           title: 'Bonjour, $firstName',
-          description: '${formatFrenchDate(DateTime.now())} · Caisse 01',
+          description: '${formatFrenchDate(DateTime.now())} · Caisse locale',
           actions: [
             FilledButton.icon(
               onPressed: onNewSale,
@@ -119,7 +135,7 @@ class _CashierDashboard extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 26),
+        const SizedBox(height: DesignTokens.gridGap),
         LayoutBuilder(
           builder: (context, constraints) {
             final width = constraints.maxWidth;
@@ -129,8 +145,8 @@ class _CashierDashboard extends StatelessWidget {
                     ? (width - 16) / 2
                     : width;
             return Wrap(
-              spacing: 16,
-              runSpacing: 16,
+              spacing: DesignTokens.gridGap,
+              runSpacing: DesignTokens.gridGap,
               children: [
                 SizedBox(
                   width: cardWidth,
@@ -162,7 +178,7 @@ class _CashierDashboard extends StatelessWidget {
             );
           },
         ),
-        const SizedBox(height: 26),
+        const SizedBox(height: DesignTokens.gridGap),
         LayoutBuilder(
           builder: (context, constraints) {
             final twoColumns = constraints.maxWidth >= 680;
@@ -218,7 +234,7 @@ class _CashierDashboard extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     'La vente continue hors ligne. La synchronisation reprendra dès que la connexion sera disponible.',
-                    style: theme.textTheme.bodySmall?.copyWith(color: DesignTokens.textMuted),
+                    style: theme.textTheme.bodySmall?.copyWith(color: DesignTokens.textSecondary),
                   ),
                 ],
               ),
@@ -229,13 +245,13 @@ class _CashierDashboard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(flex: 3, child: activity),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: DesignTokens.gridGap),
                   Expanded(flex: 2, child: state),
                 ],
               );
             }
             return Column(
-              children: [activity, const SizedBox(height: 16), state],
+              children: [activity, const SizedBox(height: DesignTokens.gridGap), state],
             );
           },
         ),

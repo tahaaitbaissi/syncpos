@@ -191,7 +191,7 @@ class _LoginForm extends StatelessWidget {
             const SizedBox(height: 18),
             Text(
               'Version locale 0.1.0 · Les ventes restent disponibles hors ligne.',
-              style: theme.textTheme.bodySmall?.copyWith(color: DesignTokens.textMuted),
+              style: theme.textTheme.bodySmall?.copyWith(color: DesignTokens.textSecondary),
             ),
           ],
         ),
@@ -207,7 +207,7 @@ class _BrandPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      color: DesignTokens.accent,
+      color: DesignTokens.accentPrimary,
       padding: const EdgeInsets.all(48),
       child: SafeArea(
         child: Column(
@@ -335,7 +335,7 @@ class _CompactBrand extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: DesignTokens.accent,
+      color: DesignTokens.accentPrimary,
       padding: const EdgeInsets.fromLTRB(24, 28, 24, 28),
       child: SafeArea(
         bottom: false,
