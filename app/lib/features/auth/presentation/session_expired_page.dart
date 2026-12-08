@@ -31,20 +31,20 @@ class SessionExpiredPage extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     'Votre session hors-ligne a atteint sa limite de 12 heures. Reconnectez-vous pour continuer à vendre.',
-                    style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.muted),
+                    style: theme.textTheme.bodyMedium?.copyWith(color: DesignTokens.textSecondary),
                   ),
                   const SizedBox(height: 18),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     decoration: BoxDecoration(
-                      color: AppColors.paper,
+                      color: DesignTokens.canvas,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppColors.border),
+                      border: Border.all(color: DesignTokens.border),
                     ),
                     child: Row(
                       children: [
                         const Icon(Icons.inventory_2_outlined,
-                            size: 18, color: AppColors.muted),
+                            size: 18, color: DesignTokens.textSecondary),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(

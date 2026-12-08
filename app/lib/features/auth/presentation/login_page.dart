@@ -119,7 +119,7 @@ class _LoginForm extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               'Identifiez-vous pour ouvrir votre session de travail.',
-              style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.muted),
+              style: theme.textTheme.bodyMedium?.copyWith(color: DesignTokens.textSecondary),
             ),
             const SizedBox(height: 28),
             TextFormField(
@@ -156,20 +156,20 @@ class _LoginForm extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
-                  color: AppColors.danger.withValues(alpha: 0.06),
+                  color: DesignTokens.statusDanger.withValues(alpha: 0.06),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColors.danger.withValues(alpha: 0.25)),
+                  border: Border.all(color: DesignTokens.statusDanger.withValues(alpha: 0.25)),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.error_outline, size: 18, color: AppColors.danger),
+                    const Icon(Icons.error_outline, size: 18, color: DesignTokens.statusDanger),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         session.error!,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: AppColors.danger,
+                          color: DesignTokens.statusDanger,
                         ),
                       ),
                     ),
@@ -191,7 +191,7 @@ class _LoginForm extends StatelessWidget {
             const SizedBox(height: 18),
             Text(
               'Version locale 0.1.0 · Les ventes restent disponibles hors ligne.',
-              style: theme.textTheme.bodySmall?.copyWith(color: AppColors.faint),
+              style: theme.textTheme.bodySmall?.copyWith(color: DesignTokens.textMuted),
             ),
           ],
         ),
@@ -207,7 +207,7 @@ class _BrandPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      color: AppColors.primary,
+      color: DesignTokens.accent,
       padding: const EdgeInsets.all(48),
       child: SafeArea(
         child: Column(
@@ -335,7 +335,7 @@ class _CompactBrand extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppColors.primary,
+      color: DesignTokens.accent,
       padding: const EdgeInsets.fromLTRB(24, 28, 24, 28),
       child: SafeArea(
         bottom: false,

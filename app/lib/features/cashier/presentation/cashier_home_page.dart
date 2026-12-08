@@ -218,7 +218,7 @@ class _CashierDashboard extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     'La vente continue hors ligne. La synchronisation reprendra dès que la connexion sera disponible.',
-                    style: theme.textTheme.bodySmall?.copyWith(color: AppColors.faint),
+                    style: theme.textTheme.bodySmall?.copyWith(color: DesignTokens.textMuted),
                   ),
                 ],
               ),

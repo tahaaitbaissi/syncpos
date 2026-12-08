@@ -215,7 +215,7 @@ class _ManagerDashboard extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     'Le catalogue local est prêt ; sa synchronisation sera activée avec l’écran catalogue.',
-                    style: theme.textTheme.bodySmall?.copyWith(color: AppColors.faint),
+                    style: theme.textTheme.bodySmall?.copyWith(color: DesignTokens.textMuted),
                   ),
                 ],
               ),
@@ -266,7 +266,7 @@ class _ShortcutRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 12),
           child: Row(
             children: [
-              Icon(icon, size: 19, color: AppColors.muted),
+              Icon(icon, size: 19, color: DesignTokens.textSecondary),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -278,7 +278,7 @@ class _ShortcutRow extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, size: 18, color: AppColors.faint),
+              const Icon(Icons.chevron_right, size: 18, color: DesignTokens.textMuted),
             ],
           ),
         ),

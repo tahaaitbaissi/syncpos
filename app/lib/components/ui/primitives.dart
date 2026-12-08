@@ -16,13 +16,13 @@ class BrandMark extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: onDark ? Colors.white : AppColors.primary,
+        color: onDark ? Colors.white : DesignTokens.accent,
         borderRadius: BorderRadius.circular(size * 0.28),
       ),
       child: Text(
         'S',
         style: TextStyle(
-          color: onDark ? AppColors.primary : Colors.white,
+          color: onDark ? DesignTokens.accent : Colors.white,
           fontSize: size * 0.5,
           fontWeight: FontWeight.w700,
           height: 1,
@@ -50,9 +50,9 @@ class Panel extends StatelessWidget {
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: color ?? AppColors.surface,
+        color: color ?? DesignTokens.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: DesignTokens.border),
       ),
       child: child,
     );
@@ -118,10 +118,10 @@ class MetricCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final valueColor = switch (tone) {
-      MetricTone.neutral => AppColors.ink,
-      MetricTone.warning => AppColors.warning,
-      MetricTone.danger => AppColors.danger,
-      MetricTone.success => AppColors.success,
+      MetricTone.neutral => DesignTokens.textPrimary,
+      MetricTone.warning => DesignTokens.statusWarning,
+      MetricTone.danger => DesignTokens.statusDanger,
+      MetricTone.success => DesignTokens.statusSuccess,
     };
     return Panel(
       padding: const EdgeInsets.all(18),
@@ -163,10 +163,10 @@ class StatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = switch (tone) {
-      MetricTone.neutral => AppColors.muted,
-      MetricTone.warning => AppColors.warning,
-      MetricTone.danger => AppColors.danger,
-      MetricTone.success => AppColors.success,
+      MetricTone.neutral => DesignTokens.textSecondary,
+      MetricTone.warning => DesignTokens.statusWarning,
+      MetricTone.danger => DesignTokens.statusDanger,
+      MetricTone.success => DesignTokens.statusSuccess,
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -226,11 +226,11 @@ class EmptyState extends StatelessWidget {
             height: 44,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: AppColors.paper,
+              color: DesignTokens.canvas,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: DesignTokens.border),
             ),
-            child: Icon(icon, size: 22, color: AppColors.muted),
+            child: Icon(icon, size: 22, color: DesignTokens.textSecondary),
           ),
           const SizedBox(height: 14),
           Text(title, style: theme.textTheme.titleMedium),

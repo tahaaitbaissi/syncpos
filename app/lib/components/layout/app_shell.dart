@@ -170,8 +170,8 @@ class _Sidebar extends StatelessWidget {
     return Container(
       width: 228,
       decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(right: BorderSide(color: AppColors.border)),
+        color: DesignTokens.surface,
+        border: Border(right: BorderSide(color: DesignTokens.border)),
       ),
       child: SafeArea(
         child: Column(
@@ -247,7 +247,7 @@ class _Sidebar extends StatelessWidget {
               child: Text(
                 'Version locale 0.1.0',
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: AppColors.faint,
+                  color: DesignTokens.textMuted,
                 ),
               ),
             ),
@@ -272,11 +272,11 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = selected ? AppColors.primary : AppColors.muted;
+    final color = selected ? DesignTokens.accent : DesignTokens.textSecondary;
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
       child: Material(
-        color: selected ? AppColors.primarySoft : Colors.transparent,
+        color: selected ? DesignTokens.accentSubtle : Colors.transparent,
         borderRadius: BorderRadius.circular(8),
         child: InkWell(
           borderRadius: BorderRadius.circular(8),
@@ -321,8 +321,8 @@ class _TopBar extends StatelessWidget {
       height: 64,
       padding: const EdgeInsets.symmetric(horizontal: 32),
       decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(bottom: BorderSide(color: AppColors.border)),
+        color: DesignTokens.surface,
+        border: Border(bottom: BorderSide(color: DesignTokens.border)),
       ),
       child: Row(
         children: [
@@ -332,7 +332,7 @@ class _TopBar extends StatelessWidget {
             user.fullName,
             style: theme.textTheme.bodySmall?.copyWith(
               fontWeight: FontWeight.w600,
-              color: AppColors.ink,
+              color: DesignTokens.textPrimary,
             ),
           ),
           const SizedBox(width: 6),

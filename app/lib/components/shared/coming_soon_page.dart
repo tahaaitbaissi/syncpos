@@ -48,7 +48,7 @@ class ComingSoonPage extends StatelessWidget {
               const SizedBox(height: 14),
               Text(
                 'En attendant, utilisez le tableau de bord pour accéder aux actions disponibles.',
-                style: theme.textTheme.bodySmall?.copyWith(color: AppColors.faint),
+                style: theme.textTheme.bodySmall?.copyWith(color: DesignTokens.textMuted),
               ),
             ],
           ),
