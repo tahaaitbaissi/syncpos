@@ -12,6 +12,7 @@ import '../features/auth/data/auth_api.dart';
 import '../features/auth/presentation/auth_gate.dart';
 import '../features/catalogue/data/catalogue_remote.dart';
 import '../features/catalogue/data/catalogue_repository.dart';
+import '../features/manager/data/manager_repository.dart';
 import '../features/sync/application/batch_sync_service.dart';
 import '../features/sync/data/sync_api.dart';
 
@@ -34,6 +35,7 @@ class _SyncPosAppState extends State<SyncPosApp> {
   CatalogueRepository? _catalogueRepository;
   LocalSaleDao? _saleDao;
   BatchSyncService? _syncService;
+  ManagerRepository? _managerRepository;
 
   @override
   void initState() {
@@ -61,6 +63,7 @@ class _SyncPosAppState extends State<SyncPosApp> {
         local: _saleDao!,
         api: HttpSyncApi(_client!),
       );
+      _managerRepository = HttpManagerRepository(_client!);
     }
     _session.restore();
   }
@@ -87,6 +90,7 @@ class _SyncPosAppState extends State<SyncPosApp> {
         catalogueRepository: _catalogueRepository,
         saleDao: _saleDao,
         syncService: _syncService,
+        managerRepository: _managerRepository,
       ),
     );
   }

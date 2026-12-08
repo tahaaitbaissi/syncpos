@@ -336,6 +336,51 @@ class LocalSaleDao extends DatabaseAccessor<AppDatabase> with _$LocalSaleDaoMixi
     });
   }
 
+  /// Cancels a failed local sale, restores local stock and removes its queue row.
+  Future<void> cancelFailed(String uuid, DateTime now) {
+    return transaction(() async {
+      final lines = await linesFor(uuid);
+      for (final line in lines) {
+        final product = await (select(localProducts)
+              ..where((table) => table.id.equals(line.productId)))
+            .getSingleOrNull();
+        if (product == null) {
+          continue;
+        }
+        await (update(localProducts)
+              ..where((table) => table.id.equals(line.productId)))
+            .write(
+          LocalProductsCompanion(
+            stockQuantity: Value(product.stockQuantity + line.quantity),
+            updatedAt: Value(now),
+          ),
+        );
+        await into(localStockMovements).insert(
+          LocalStockMovementsCompanion.insert(
+            productId: line.productId,
+            movementType: 'CANCELLATION',
+            quantityDelta: line.quantity,
+            referenceUuid: Value(uuid),
+            reason: const Value('Annulation d’une vente en échec'),
+            createdAt: now,
+          ),
+        );
+      }
+      await (update(localTransactions)
+            ..where((table) => table.uuid.equals(uuid)))
+          .write(
+        LocalTransactionsCompanion(
+          status: const Value('CANCELLED'),
+          lastError: const Value(null),
+          nextAttemptAt: const Value(null),
+        ),
+      );
+      await (delete(syncQueueEntries)
+            ..where((table) => table.transactionUuid.equals(uuid)))
+          .go();
+    });
+  }
+
   /// PENDING sales whose retry window is due, oldest first.
   Future<List<LocalTransaction>> pendingTransactions({
     int limit = 100,

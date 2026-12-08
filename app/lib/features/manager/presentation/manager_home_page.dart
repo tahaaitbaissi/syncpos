@@ -5,7 +5,13 @@ import '../../../components/shared/coming_soon_page.dart';
 import '../../../components/ui/primitives.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_format.dart';
+import '../../../data/local/app_database.dart';
 import '../../auth/domain/session_user.dart';
+import '../../sync/application/batch_sync_service.dart';
+import '../../sync/presentation/sync_page.dart';
+import '../data/manager_repository.dart';
+import 'manager_catalogue_page.dart';
+import 'manager_stock_page.dart';
 
 /// Manager shell and dashboard.
 class ManagerHomePage extends StatefulWidget {
@@ -13,10 +19,16 @@ class ManagerHomePage extends StatefulWidget {
     super.key,
     required this.user,
     required this.onLogout,
+    this.managerRepository,
+    this.saleDao,
+    this.syncService,
   });
 
   final SessionUser user;
   final Future<void> Function() onLogout;
+  final ManagerRepository? managerRepository;
+  final LocalSaleDao? saleDao;
+  final BatchSyncService? syncService;
 
   @override
   State<ManagerHomePage> createState() => _ManagerHomePageState();
@@ -24,11 +36,47 @@ class ManagerHomePage extends StatefulWidget {
 
 class _ManagerHomePageState extends State<ManagerHomePage> {
   final _selected = ValueNotifier<int>(0);
+  var _pendingCount = 0;
+  var _syncState = SyncBadgeState.offline;
+
+  @override
+  void initState() {
+    super.initState();
+    _selected.addListener(_onDestinationChanged);
+    _refreshSync();
+  }
 
   @override
   void dispose() {
+    _selected.removeListener(_onDestinationChanged);
     _selected.dispose();
     super.dispose();
+  }
+
+  void _onDestinationChanged() {
+    if (_selected.value == 0) {
+      _refreshSync();
+    }
+  }
+
+  Future<void> _refreshSync() async {
+    final saleDao = widget.saleDao;
+    if (saleDao == null) {
+      return;
+    }
+    final pending = await saleDao.pendingCount();
+    final failed = await saleDao.failedCount();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _pendingCount = pending;
+      _syncState = failed > 0
+          ? SyncBadgeState.failed
+          : pending > 0
+              ? SyncBadgeState.offline
+              : _syncState;
+    });
   }
 
   @override
@@ -37,6 +85,9 @@ class _ManagerHomePageState extends State<ManagerHomePage> {
       user: widget.user,
       onLogout: widget.onLogout,
       selectedIndex: _selected,
+      syncState: _syncState,
+      pendingSyncCount: _pendingCount,
+      onSyncTap: () => _selected.value = 4,
       destinations: [
         ShellDestination(
           label: 'Tableau de bord',
@@ -51,21 +102,15 @@ class _ManagerHomePageState extends State<ManagerHomePage> {
         ShellDestination(
           label: 'Catalogue',
           icon: Icons.category_outlined,
-          builder: (context) => const ComingSoonPage(
-            eyebrow: 'Produits',
-            title: 'Catalogue',
-            description: 'Gérez les produits, les catégories, les prix et les codes-barres.',
-            icon: Icons.category_outlined,
+          builder: (context) => ManagerCataloguePage(
+            repository: widget.managerRepository,
           ),
         ),
         ShellDestination(
           label: 'Stock',
           icon: Icons.inventory_outlined,
-          builder: (context) => const ComingSoonPage(
-            eyebrow: 'Inventaire',
-            title: 'Stock',
-            description: 'Consultez les niveaux de stock et enregistrez les ajustements.',
-            icon: Icons.inventory_outlined,
+          builder: (context) => ManagerStockPage(
+            repository: widget.managerRepository,
           ),
         ),
         ShellDestination(
@@ -76,6 +121,16 @@ class _ManagerHomePageState extends State<ManagerHomePage> {
             title: 'Rapports',
             description: 'Analysez les ventes et l’évolution du stock par période.',
             icon: Icons.bar_chart_outlined,
+          ),
+        ),
+        ShellDestination(
+          label: 'Échecs',
+          icon: Icons.sync_problem_outlined,
+          builder: (context) => SyncPage(
+            saleDao: widget.saleDao,
+            syncService: widget.syncService,
+            allowCancel: true,
+            onQueueChanged: _refreshSync,
           ),
         ),
       ],

@@ -14,11 +14,13 @@ class SyncPage extends StatefulWidget {
     required this.saleDao,
     required this.syncService,
     this.onQueueChanged,
+    this.allowCancel = false,
   });
 
   final LocalSaleDao? saleDao;
   final BatchSyncService? syncService;
   final VoidCallback? onQueueChanged;
+  final bool allowCancel;
 
   @override
   State<SyncPage> createState() => _SyncPageState();
@@ -104,6 +106,49 @@ class _SyncPageState extends State<SyncPage> {
         ..showSnackBar(
           const SnackBar(content: Text('Nouvelle tentative lancée.')),
         );
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  Future<void> _cancel(LocalTransaction transaction) async {
+    final saleDao = widget.saleDao;
+    if (saleDao == null || _busy) {
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Annuler cette vente ?'),
+        content: const Text(
+          'Le stock local sera recrédité. La vente ne sera pas envoyée au serveur.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Conserver'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Annuler la vente'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await saleDao.cancelFailed(transaction.uuid, DateTime.now());
+      await _refresh();
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(const SnackBar(content: Text('Vente annulée.')));
+      }
     } finally {
       if (mounted) {
         setState(() => _busy = false);
@@ -203,7 +248,9 @@ class _SyncPageState extends State<SyncPage> {
                   _FailedSaleRow(
                     transaction: _failed[index],
                     busy: _busy,
+                    allowCancel: widget.allowCancel,
                     onRetry: () => _retry(_failed[index]),
+                    onCancel: () => _cancel(_failed[index]),
                   ),
                 ],
             ],
@@ -218,12 +265,16 @@ class _FailedSaleRow extends StatelessWidget {
   const _FailedSaleRow({
     required this.transaction,
     required this.busy,
+    required this.allowCancel,
     required this.onRetry,
+    required this.onCancel,
   });
 
   final LocalTransaction transaction;
   final bool busy;
+  final bool allowCancel;
   final VoidCallback onRetry;
+  final VoidCallback onCancel;
 
   @override
   Widget build(BuildContext context) {
@@ -264,9 +315,21 @@ class _FailedSaleRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          OutlinedButton(
-            onPressed: busy ? null : onRetry,
-            child: const Text('Réessayer'),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              OutlinedButton(
+                onPressed: busy ? null : onRetry,
+                child: const Text('Réessayer'),
+              ),
+              if (allowCancel) ...[
+                const SizedBox(height: 6),
+                TextButton(
+                  onPressed: busy ? null : onCancel,
+                  child: const Text('Annuler'),
+                ),
+              ],
+            ],
           ),
         ],
       ),
