@@ -19,6 +19,18 @@ class SaleItem {
   final int stockQuantity;
   final bool active;
   final int? categoryId;
+
+  SaleItem copyWith({int? stockQuantity}) {
+    return SaleItem(
+      productId: productId,
+      name: name,
+      barcode: barcode,
+      unitPriceCents: unitPriceCents,
+      stockQuantity: stockQuantity ?? this.stockQuantity,
+      active: active,
+      categoryId: categoryId,
+    );
+  }
 }
 
 /// One cart line. Discounts are stored in centimes.

@@ -5,8 +5,11 @@ import '../../../components/ui/primitives.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/money_format.dart';
 import '../../../core/utils/uuid.dart';
+import '../../../data/local/app_database.dart';
 import '../../auth/domain/session_user.dart';
 import '../../catalogue/data/catalogue_remote.dart';
+import '../../catalogue/data/catalogue_repository.dart';
+import '../../catalogue/domain/catalogue_item.dart';
 import '../domain/sale_cart.dart';
 
 /// Full register: catalogue on the left, cart and checkout on the right.
@@ -16,6 +19,8 @@ class SalePage extends StatefulWidget {
     required this.user,
     required this.onLogout,
     this.catalogue,
+    this.catalogueRepository,
+    this.saleDao,
     this.syncState = SyncBadgeState.offline,
     this.pendingSyncCount = 0,
   });
@@ -23,6 +28,8 @@ class SalePage extends StatefulWidget {
   final SessionUser user;
   final Future<void> Function() onLogout;
   final CatalogueRemote? catalogue;
+  final CatalogueRepository? catalogueRepository;
+  final LocalSaleDao? saleDao;
   final SyncBadgeState syncState;
   final int pendingSyncCount;
 
@@ -34,10 +41,11 @@ class _SalePageState extends State<SalePage> {
   final _search = TextEditingController();
   final _cart = ValueNotifier(const SaleCart());
 
-  List<RemoteCategory> _categories = const [];
+  List<CatalogueCategory> _categories = const [];
   List<SaleItem> _items = const [];
   int? _selectedCategoryId;
   bool _loading = true;
+  bool _committing = false;
   String? _error;
 
   @override
@@ -58,6 +66,38 @@ class _SalePageState extends State<SalePage> {
       _loading = true;
       _error = null;
     });
+
+    final repository = widget.catalogueRepository;
+    if (repository != null) {
+      try {
+        final localItems = await repository.activeItems();
+        if (localItems.isEmpty) {
+          await repository.refresh(full: true);
+        }
+        final categories = await repository.activeCategories();
+        final items = await repository.activeItems();
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          _categories = categories;
+          _items = items.map(_saleItemFromCatalogue).toList();
+          _loading = false;
+        });
+        return;
+      } catch (_) {
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          _loading = false;
+          _error =
+              'Le catalogue local est vide et la synchronisation a échoué. Vérifiez la connexion puis réessayez.';
+        });
+        return;
+      }
+    }
+
     final catalogue = widget.catalogue;
     if (catalogue == null) {
       setState(() {
@@ -75,8 +115,11 @@ class _SalePageState extends State<SalePage> {
         return;
       }
       setState(() {
-        _categories = categories.where((category) => category.active).toList();
-        _items = products.map(_toSaleItem).toList();
+        _categories = categories
+            .where((category) => category.active)
+            .map((category) => CatalogueCategory(id: category.id, name: category.name))
+            .toList();
+        _items = products.map(_saleItemFromRemote).toList();
         _loading = false;
       });
     } catch (_) {
@@ -90,7 +133,19 @@ class _SalePageState extends State<SalePage> {
     }
   }
 
-  SaleItem _toSaleItem(RemoteProduct product) {
+  SaleItem _saleItemFromCatalogue(CatalogueItem product) {
+    return SaleItem(
+      productId: product.id,
+      categoryId: product.categoryId,
+      name: product.name,
+      barcode: product.barcode,
+      unitPriceCents: product.priceCents,
+      stockQuantity: product.stockQuantity,
+      active: product.active,
+    );
+  }
+
+  SaleItem _saleItemFromRemote(RemoteProduct product) {
     return SaleItem(
       productId: product.id,
       categoryId: product.categoryId,
@@ -247,7 +302,7 @@ class _SalePageState extends State<SalePage> {
 
   Future<void> _openPayment() async {
     final cart = _cart.value;
-    if (cart.isEmpty) {
+    if (cart.isEmpty || _committing) {
       return;
     }
     final method = await showModalBottomSheet<PaymentMethod>(
@@ -260,23 +315,97 @@ class _SalePageState extends State<SalePage> {
     if (method == null || !mounted) {
       return;
     }
+
+    _committing = true;
+    String? uuid;
+    try {
+      uuid = await _commitSale(cart, method);
+    } finally {
+      _committing = false;
+    }
+    if (uuid == null || !mounted) {
+      return;
+    }
+
     HapticFeedback.mediumImpact();
-    final newSale = await showModalBottomSheet<bool>(
+    _cart.value = SaleCart.empty;
+    _search.clear();
+    await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: DesignTokens.bgSurface,
       builder: (sheetContext) => _ReceiptSheet(
-        uuid: generateUuidV4(),
+        uuid: uuid!,
         totalCents: cart.totalCents,
         itemCount: cart.itemCount,
         method: method,
       ),
     );
-    if (newSale == true && mounted) {
-      _cart.value = SaleCart.empty;
-      _search.clear();
+  }
+
+  Future<String?> _commitSale(SaleCart cart, PaymentMethod method) async {
+    final saleDao = widget.saleDao;
+    if (saleDao == null) {
+      _showError('L’enregistrement local n’est pas disponible sur ce poste.');
+      return null;
     }
+    final uuid = generateUuidV4();
+    final now = DateTime.now().toUtc();
+    try {
+      await saleDao.createSale(
+        uuid: uuid,
+        paymentMethod: method.name.toUpperCase(),
+        clientCreatedAt: now,
+        reportedTotalCents: cart.totalCents,
+        totalCents: cart.totalCents,
+        globalDiscountCents: cart.globalDiscountCents,
+        lines: cart.lines
+            .map(
+              (line) => LocalSaleLine(
+                productId: line.item.productId,
+                productName: line.item.name,
+                quantity: line.quantity,
+                unitPriceCents: line.item.unitPriceCents,
+                discountCents: line.discountCents,
+                lineTotalCents: line.lineTotalCents,
+              ),
+            )
+            .toList(),
+        now: now,
+      );
+    } on LocalSaleException {
+      _showError('La vente n’a pas pu être enregistrée. Vérifiez le stock local.');
+      return null;
+    } catch (_) {
+      _showError('La vente n’a pas pu être enregistrée localement. Réessayez.');
+      return null;
+    }
+
+    if (mounted) {
+      final soldQuantities = <int, int>{
+        for (final line in cart.lines) line.item.productId: line.quantity,
+      };
+      setState(() {
+        _items = _items.map((item) {
+          final sold = soldQuantities[item.productId] ?? 0;
+          if (sold == 0) {
+            return item;
+          }
+          return item.copyWith(stockQuantity: item.stockQuantity - sold);
+        }).toList();
+      });
+    }
+    return uuid;
+  }
+
+  void _showError(String message) {
+    if (!mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   void _openCartSheet() {
@@ -556,7 +685,7 @@ class _CategoryBar extends StatelessWidget {
     required this.onSelected,
   });
 
-  final List<RemoteCategory> categories;
+  final List<CatalogueCategory> categories;
   final int? selectedId;
   final ValueChanged<int?> onSelected;
 
@@ -775,8 +904,12 @@ class _CartPane extends StatelessWidget {
                   children: [
                     Text('Panier', style: theme.textTheme.titleLarge),
                     const SizedBox(width: 8),
-                    StatusPill(label: '${value.itemCount} article${value.itemCount > 1 ? 's' : ''}'),
-                    const Spacer(),
+                    Expanded(
+                      child: Text(
+                        '${value.itemCount} article${value.itemCount > 1 ? 's' : ''}',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
                     if (!value.isEmpty)
                       TextButton(
                         onPressed: onClear,
@@ -1220,7 +1353,7 @@ class _ReceiptSheet extends StatelessWidget {
           Text('Reçu de vente', textAlign: TextAlign.center, style: theme.textTheme.headlineSmall),
           const SizedBox(height: 4),
           Text(
-            'Aperçu du reçu',
+            'Enregistrée localement · en attente de synchronisation',
             textAlign: TextAlign.center,
             style: theme.textTheme.bodySmall,
           ),

@@ -142,7 +142,16 @@ class LocalSaleException implements Exception {
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
-  AppDatabase.open() : super(driftDatabase(name: 'syncpos'));
+  AppDatabase.open()
+      : super(
+          driftDatabase(
+            name: 'syncpos',
+            web: DriftWebOptions(
+              sqlite3Wasm: Uri.parse('sqlite3.wasm'),
+              driftWorker: Uri.parse('drift_worker.js'),
+            ),
+          ),
+        );
 
   @override
   int get schemaVersion => 1;
@@ -298,6 +307,13 @@ class LocalCatalogueDao extends DatabaseAccessor<AppDatabase> with _$LocalCatalo
     return batch((batch) {
       batch.insertAll(localProducts, rows, mode: InsertMode.insertOrReplace);
     });
+  }
+
+  Future<List<LocalCategory>> activeCategories() {
+    return (select(localCategories)
+          ..where((table) => table.active.equals(true))
+          ..orderBy([(table) => OrderingTerm(expression: table.name)]))
+        .get();
   }
 
   Future<List<LocalProduct>> activeProducts() {

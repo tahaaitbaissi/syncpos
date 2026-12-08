@@ -3,6 +3,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../data/local/app_database.dart';
+import '../domain/catalogue_item.dart';
 import 'catalogue_remote.dart';
 
 /// Refreshes and searches the local catalogue cache.
@@ -72,4 +73,28 @@ class CatalogueRepository {
   Future<List<LocalProduct>> search(String query) => _local.search(query);
 
   Future<List<LocalProduct>> activeProducts() => _local.activeProducts();
+
+  Future<List<CatalogueCategory>> activeCategories() async {
+    final rows = await _local.activeCategories();
+    return rows
+        .map((row) => CatalogueCategory(id: row.id, name: row.name))
+        .toList();
+  }
+
+  Future<List<CatalogueItem>> activeItems() async {
+    final rows = await _local.activeProducts();
+    return rows
+        .map(
+          (row) => CatalogueItem(
+            id: row.id,
+            categoryId: row.categoryId,
+            name: row.name,
+            barcode: row.barcode,
+            priceCents: row.priceCents,
+            stockQuantity: row.stockQuantity,
+            active: row.active,
+          ),
+        )
+        .toList();
+  }
 }

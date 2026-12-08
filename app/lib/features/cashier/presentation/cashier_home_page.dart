@@ -5,8 +5,10 @@ import '../../../components/shared/coming_soon_page.dart';
 import '../../../components/ui/primitives.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_format.dart';
+import '../../../data/local/app_database.dart';
 import '../../auth/domain/session_user.dart';
 import '../../catalogue/data/catalogue_remote.dart';
+import '../../catalogue/data/catalogue_repository.dart';
 import '../../sale/presentation/sale_page.dart';
 
 /// Cashier shell and dashboard.
@@ -16,11 +18,15 @@ class CashierHomePage extends StatefulWidget {
     required this.user,
     required this.onLogout,
     this.catalogue,
+    this.catalogueRepository,
+    this.saleDao,
   });
 
   final SessionUser user;
   final Future<void> Function() onLogout;
   final CatalogueRemote? catalogue;
+  final CatalogueRepository? catalogueRepository;
+  final LocalSaleDao? saleDao;
 
   @override
   State<CashierHomePage> createState() => _CashierHomePageState();
@@ -42,6 +48,8 @@ class _CashierHomePageState extends State<CashierHomePage> {
           user: widget.user,
           onLogout: widget.onLogout,
           catalogue: widget.catalogue,
+          catalogueRepository: widget.catalogueRepository,
+          saleDao: widget.saleDao,
         ),
       ),
     );

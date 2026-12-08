@@ -1,13 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../core/api/api_client.dart';
 import '../core/config/app_config.dart';
 import '../core/storage/session_store.dart';
 import '../core/theme/app_theme.dart';
+import '../data/local/app_database.dart';
 import '../features/auth/application/session_controller.dart';
 import '../features/auth/data/auth_api.dart';
 import '../features/auth/presentation/auth_gate.dart';
 import '../features/catalogue/data/catalogue_remote.dart';
+import '../features/catalogue/data/catalogue_repository.dart';
 
 /// Root application widget.
 class SyncPosApp extends StatefulWidget {
@@ -24,6 +28,9 @@ class _SyncPosAppState extends State<SyncPosApp> {
   late final SessionController _session;
   ApiClient? _client;
   CatalogueRemote? _catalogue;
+  AppDatabase? _database;
+  CatalogueRepository? _catalogueRepository;
+  LocalSaleDao? _saleDao;
 
   @override
   void initState() {
@@ -41,6 +48,12 @@ class _SyncPosAppState extends State<SyncPosApp> {
         authApi: HttpAuthApi(_client!),
       );
       _catalogue = HttpCatalogueRemote(_client!);
+      _database = AppDatabase.open();
+      _saleDao = LocalSaleDao(_database!);
+      _catalogueRepository = CatalogueRepository(
+        local: _database!.localCatalogueDao,
+        remote: _catalogue!,
+      );
     }
     _session.restore();
   }
@@ -48,6 +61,9 @@ class _SyncPosAppState extends State<SyncPosApp> {
   @override
   void dispose() {
     _client?.close();
+    if (_database != null) {
+      unawaited(_database!.close());
+    }
     _session.dispose();
     super.dispose();
   }
@@ -58,7 +74,12 @@ class _SyncPosAppState extends State<SyncPosApp> {
       title: 'SyncPOS',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
-      home: AuthGate(session: _session, catalogue: _catalogue),
+      home: AuthGate(
+        session: _session,
+        catalogue: _catalogue,
+        catalogueRepository: _catalogueRepository,
+        saleDao: _saleDao,
+      ),
     );
   }
 }
