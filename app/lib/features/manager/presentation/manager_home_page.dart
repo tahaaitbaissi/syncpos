@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../components/layout/app_shell.dart';
-import '../../../components/shared/coming_soon_page.dart';
 import '../../../components/ui/primitives.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_format.dart';
@@ -10,7 +9,9 @@ import '../../auth/domain/session_user.dart';
 import '../../sync/application/batch_sync_service.dart';
 import '../../sync/presentation/sync_page.dart';
 import '../data/manager_repository.dart';
+import '../data/report_repository.dart';
 import 'manager_catalogue_page.dart';
+import 'manager_reports_page.dart';
 import 'manager_stock_page.dart';
 
 /// Manager shell and dashboard.
@@ -20,6 +21,7 @@ class ManagerHomePage extends StatefulWidget {
     required this.user,
     required this.onLogout,
     this.managerRepository,
+    this.reportRepository,
     this.saleDao,
     this.syncService,
   });
@@ -27,6 +29,7 @@ class ManagerHomePage extends StatefulWidget {
   final SessionUser user;
   final Future<void> Function() onLogout;
   final ManagerRepository? managerRepository;
+  final ReportRepository? reportRepository;
   final LocalSaleDao? saleDao;
   final BatchSyncService? syncService;
 
@@ -116,11 +119,8 @@ class _ManagerHomePageState extends State<ManagerHomePage> {
         ShellDestination(
           label: 'Rapports',
           icon: Icons.bar_chart_outlined,
-          builder: (context) => const ComingSoonPage(
-            eyebrow: 'Analyse',
-            title: 'Rapports',
-            description: 'Analysez les ventes et l’évolution du stock par période.',
-            icon: Icons.bar_chart_outlined,
+          builder: (context) => ManagerReportsPage(
+            repository: widget.reportRepository,
           ),
         ),
         ShellDestination(

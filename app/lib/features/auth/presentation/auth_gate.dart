@@ -5,6 +5,7 @@ import '../../cashier/presentation/cashier_home_page.dart';
 import '../../catalogue/data/catalogue_remote.dart';
 import '../../catalogue/data/catalogue_repository.dart';
 import '../../manager/data/manager_repository.dart';
+import '../../manager/data/report_repository.dart';
 import '../../manager/presentation/manager_home_page.dart';
 import '../../sync/application/batch_sync_service.dart';
 import '../application/session_controller.dart';
@@ -21,6 +22,7 @@ class AuthGate extends StatelessWidget {
     this.saleDao,
     this.syncService,
     this.managerRepository,
+    this.reportRepository,
   });
 
   final SessionController session;
@@ -29,6 +31,7 @@ class AuthGate extends StatelessWidget {
   final LocalSaleDao? saleDao;
   final BatchSyncService? syncService;
   final ManagerRepository? managerRepository;
+  final ReportRepository? reportRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -62,6 +65,7 @@ class AuthGate extends StatelessWidget {
             user: user,
             onLogout: session.logout,
             managerRepository: managerRepository,
+            reportRepository: reportRepository,
             saleDao: saleDao,
             syncService: syncService,
           );
