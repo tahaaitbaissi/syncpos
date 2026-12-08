@@ -101,7 +101,7 @@ public class SyncItemProcessor {
         }
 
         List<PreparedLine> prepared = new ArrayList<>();
-        BigDecimal total = BigDecimal.ZERO;
+        List<BigDecimal> lineTotals = new ArrayList<>();
         for (SyncLineItemRequest line : request.lineItems()) {
             Product product = productRepository.findByIdAndActiveTrue(line.productId())
                     .orElseThrow(() -> new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,
@@ -123,8 +123,8 @@ public class SyncItemProcessor {
                 throw new InvalidLineItemException(
                         "A line discount cannot exceed the line gross amount.");
             }
-            BigDecimal lineTotal = gross.subtract(discount).setScale(2, RoundingMode.HALF_UP);
-            total = total.add(lineTotal);
+            BigDecimal lineTotal = SaleTotals.lineTotal(unitPrice, line.quantity(), discount);
+            lineTotals.add(lineTotal);
             prepared.add(new PreparedLine(product, line.quantity(), unitPrice, discount, lineTotal));
         }
 
@@ -133,8 +133,7 @@ public class SyncItemProcessor {
         if (globalDiscount.signum() < 0) {
             throw new InvalidLineItemException("Global discount must be non-negative.");
         }
-        BigDecimal authoritativeTotal = total.subtract(globalDiscount)
-                .setScale(2, RoundingMode.HALF_UP);
+        BigDecimal authoritativeTotal = SaleTotals.transactionTotal(lineTotals, globalDiscount);
         if (authoritativeTotal.signum() < 0) {
             throw new InvalidLineItemException("The sale total cannot be negative.");
         }
