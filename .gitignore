@@ -13,6 +13,8 @@ Thumbs.db
 /CDC/
 /scripts/
 /testdata/
+/app/README.md
+/.github/pull_request_template.md
 
 # Secrets
 .env
