@@ -25,6 +25,8 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Validate Compose
+        env:
+          SYNCPOS_JWT_SECRET: ci-only-secret
         run: docker compose config --quiet
 
       - name: Build backend image
