@@ -1,0 +1,49 @@
+[
+  {
+    "name": "simple line",
+    "lines": [
+      { "unitPriceCents": 650, "quantity": 2, "discountCents": 0 }
+    ],
+    "globalDiscountCents": 0,
+    "lineTotalsCents": [1300],
+    "totalCents": 1300
+  },
+  {
+    "name": "line discount",
+    "lines": [
+      { "unitPriceCents": 2450, "quantity": 2, "discountCents": 500 }
+    ],
+    "globalDiscountCents": 0,
+    "lineTotalsCents": [4400],
+    "totalCents": 4400
+  },
+  {
+    "name": "global discount",
+    "lines": [
+      { "unitPriceCents": 650, "quantity": 3, "discountCents": 0 },
+      { "unitPriceCents": 2450, "quantity": 1, "discountCents": 0 }
+    ],
+    "globalDiscountCents": 300,
+    "lineTotalsCents": [1950, 2450],
+    "totalCents": 4100
+  },
+  {
+    "name": "line and global discounts",
+    "lines": [
+      { "unitPriceCents": 650, "quantity": 2, "discountCents": 100 },
+      { "unitPriceCents": 2450, "quantity": 1, "discountCents": 50 }
+    ],
+    "globalDiscountCents": 250,
+    "lineTotalsCents": [1200, 2400],
+    "totalCents": 3350
+  },
+  {
+    "name": "zero total",
+    "lines": [
+      { "unitPriceCents": 0, "quantity": 1, "discountCents": 0 }
+    ],
+    "globalDiscountCents": 0,
+    "lineTotalsCents": [0],
+    "totalCents": 0
+  }
+]
