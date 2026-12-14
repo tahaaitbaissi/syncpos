@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:syncpos_app/core/theme/app_theme.dart';
 import 'package:syncpos_app/features/manager/data/manager_repository.dart';
 import 'package:syncpos_app/features/manager/presentation/manager_catalogue_page.dart';
@@ -7,25 +8,25 @@ import 'package:syncpos_app/features/manager/presentation/manager_stock_page.dar
 
 class _FakeManagerRepository implements ManagerRepository {
   _FakeManagerRepository()
-      : categories = const [
-          ManagerCategory(
-            id: 1,
-            name: 'Boissons',
-            description: 'Fraîches',
-            active: true,
-          ),
-        ],
-        products = const [
-          ManagerProduct(
-            id: 1,
-            categoryId: 1,
-            name: 'Eau minérale',
-            barcode: '6111000000017',
-            priceCents: 650,
-            stockQuantity: 5,
-            active: true,
-          ),
-        ];
+    : categories = const [
+        ManagerCategory(
+          id: 1,
+          name: 'Boissons',
+          description: 'Fraîches',
+          active: true,
+        ),
+      ],
+      products = const [
+        ManagerProduct(
+          id: 1,
+          categoryId: 1,
+          name: 'Eau minérale',
+          barcode: '6111000000017',
+          priceCents: 650,
+          stockQuantity: 5,
+          active: true,
+        ),
+      ];
 
   final List<ManagerCategory> categories;
   final List<ManagerProduct> products;
@@ -74,11 +75,14 @@ class _FakeManagerRepository implements ManagerRepository {
   }
 
   @override
-  Future<List<ManagerStockMovement>> fetchMovements(int productId) async => const [];
+  Future<List<ManagerStockMovement>> fetchMovements(int productId) async =>
+      const [];
 }
 
 void main() {
-  testWidgets('manager catalogue lists categories and products', (tester) async {
+  testWidgets('manager catalogue lists categories and products', (
+    tester,
+  ) async {
     final repository = _FakeManagerRepository();
     await tester.pumpWidget(
       MaterialApp(
@@ -129,5 +133,36 @@ void main() {
     expect(repository.adjustments.single.$1, 1);
     expect(repository.adjustments.single.$2, -1);
     expect(repository.adjustments.single.$3, 'Casse');
+  });
+
+  testWidgets('manager catalogue shows the product QR label', (tester) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: ManagerCataloguePage(repository: _FakeManagerRepository()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Afficher le QR code'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Étiquette QR'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is CustomPaint && widget.painter is QrPainter,
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('6111000000017'), findsWidgets);
   });
 }

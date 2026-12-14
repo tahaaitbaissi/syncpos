@@ -13,8 +13,10 @@ dependencies:
     sdk: flutter
   flutter_secure_storage: ^11.2.0
   http: ^1.6.0
+  mobile_scanner: ^7.5.1
   path: ^1.9.1
   path_provider: ^2.1.6
+  qr_flutter: ^4.1.0
   sqlite3_flutter_libs: ^0.6.0+eol
 
 dev_dependencies:

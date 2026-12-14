@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../components/ui/primitives.dart';
+import '../../../components/ui/qr_code.dart';
+import '../../../core/qr/qr_payload.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/money_format.dart';
 import '../data/manager_repository.dart';
@@ -191,6 +193,43 @@ class _ManagerCataloguePageState extends State<ManagerCataloguePage> {
     );
   }
 
+  Future<void> _showProductQr(ManagerProduct product) async {
+    final theme = Theme.of(context);
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Étiquette QR'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(product.name, style: theme.textTheme.titleMedium),
+            const SizedBox(height: 12),
+            SyncPosQrCode(
+              data: productQrPayload(product.barcode),
+              semanticsLabel: 'QR code du produit ${product.name}',
+              size: 188,
+            ),
+            const SizedBox(height: 12),
+            SelectableText(
+              product.barcode,
+              style: context.syncText.barcode.copyWith(
+                color: DesignTokens.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(formatMad(product.priceCents), style: context.syncText.priceTag),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Fermer'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<bool> _confirm(String message) async {
     return await showDialog<bool>(
           context: context,
@@ -350,6 +389,11 @@ class _ManagerCataloguePageState extends State<ManagerCataloguePage> {
                                   Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
+                                      IconButton(
+                                        tooltip: 'Afficher le QR code',
+                                        onPressed: _busy ? null : () => _showProductQr(product),
+                                        icon: const Icon(Icons.qr_code_2_outlined, size: 18),
+                                      ),
                                       IconButton(
                                         tooltip: 'Modifier',
                                         onPressed: _busy ? null : () => _editProduct(product),

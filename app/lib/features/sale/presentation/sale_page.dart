@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../components/ui/primitives.dart';
+import '../../../components/ui/qr_code.dart';
+import '../../../core/qr/qr_payload.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/money_format.dart';
 import '../../../core/utils/uuid.dart';
@@ -11,6 +13,7 @@ import '../../catalogue/data/catalogue_remote.dart';
 import '../../catalogue/data/catalogue_repository.dart';
 import '../../catalogue/domain/catalogue_item.dart';
 import '../domain/sale_cart.dart';
+import 'barcode_scanner_page.dart';
 
 /// Full register: catalogue on the left, cart and checkout on the right.
 class SalePage extends StatefulWidget {
@@ -193,16 +196,36 @@ class _SalePageState extends State<SalePage> {
   }
 
   void _onScan(String raw) {
-    final value = raw.trim();
-    if (value.isEmpty) {
+    final value = extractProductBarcode(raw);
+    if (value == null) {
+      _showError('Code non reconnu pour un produit.');
       return;
     }
     for (final item in _items) {
       if (item.barcode == value) {
         _search.clear();
+        if (mounted) {
+          setState(() {});
+        }
         _add(item);
         return;
       }
+    }
+    _search.clear();
+    if (mounted) {
+      setState(() {});
+    }
+    _showError('Produit introuvable pour ce code.');
+  }
+
+  Future<void> _openScanner() async {
+    final code = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(
+        builder: (context) => const BarcodeScannerPage(),
+      ),
+    );
+    if (code != null && mounted) {
+      _onScan(code);
     }
   }
 
@@ -460,6 +483,7 @@ class _SalePageState extends State<SalePage> {
                   onLogout: widget.onLogout,
                   onChanged: (_) => setState(() {}),
                   onSubmitted: _onScan,
+                  onScan: _openScanner,
                 ),
                 Expanded(
                   child: mobile
@@ -597,6 +621,7 @@ class _SaleTopBar extends StatelessWidget {
     required this.onLogout,
     required this.onChanged,
     required this.onSubmitted,
+    required this.onScan,
   });
 
   final SessionUser user;
@@ -606,6 +631,7 @@ class _SaleTopBar extends StatelessWidget {
   final Future<void> Function() onLogout;
   final ValueChanged<String> onChanged;
   final ValueChanged<String> onSubmitted;
+  final VoidCallback onScan;
 
   @override
   Widget build(BuildContext context) {
@@ -656,7 +682,13 @@ class _SaleTopBar extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 4),
+              IconButton(
+                tooltip: 'Scanner un code',
+                onPressed: onScan,
+                icon: const Icon(Icons.qr_code_scanner, size: 20),
+              ),
+              const SizedBox(width: 6),
               SyncStatusPill(
                 state: syncState,
                 pendingCount: pendingSyncCount,
@@ -1381,6 +1413,18 @@ class _ReceiptSheet extends StatelessWidget {
                   uuid,
                   textAlign: TextAlign.center,
                   style: context.syncText.barcode.copyWith(color: DesignTokens.textPrimary),
+                ),
+                const SizedBox(height: 12),
+                SyncPosQrCode(
+                  data: saleReceiptQrPayload(uuid),
+                  semanticsLabel: 'QR code du reçu $uuid',
+                  size: 128,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Scannez pour retrouver ce reçu',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall,
                 ),
                 const SizedBox(height: 12),
                 const Divider(),

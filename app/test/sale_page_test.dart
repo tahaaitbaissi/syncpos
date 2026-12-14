@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:syncpos_app/core/theme/app_theme.dart';
 import 'package:syncpos_app/data/local/app_database.dart';
 import 'package:syncpos_app/features/auth/domain/session_user.dart';
@@ -122,7 +123,9 @@ void main() {
     expect(find.text('Valider le paiement'), findsOneWidget);
   });
 
-  testWidgets('sale page commits the sale and previews a receipt', (tester) async {
+  testWidgets('sale page commits the sale and previews a receipt', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),
@@ -155,7 +158,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Reçu de vente'), findsOneWidget);
-    expect(find.text('Enregistrée localement · en attente de synchronisation'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is CustomPaint && widget.painter is QrPainter,
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Scannez pour retrouver ce reçu'), findsOneWidget);
+    expect(
+      find.text('Enregistrée localement · en attente de synchronisation'),
+      findsOneWidget,
+    );
     expect(find.text('Nouvelle vente'), findsOneWidget);
 
     await tester.tap(find.text('Nouvelle vente'));
@@ -165,18 +178,19 @@ void main() {
 
     final queue = await db.localSaleDao.pendingQueue();
     expect(queue, hasLength(1));
-    final transaction = await db.localSaleDao.transactionByUuid(queue.single.transactionUuid);
+    final transaction = await db.localSaleDao.transactionByUuid(
+      queue.single.transactionUuid,
+    );
     expect(transaction?.status, 'PENDING');
     expect(transaction?.paymentMethod, 'CASH');
-    final product = await (db.select(db.localProducts)
-          ..where((table) => table.id.equals(1)))
-        .getSingle();
+    final product = await (db.select(
+      db.localProducts,
+    )..where((table) => table.id.equals(1))).getSingle();
     expect(product.stockQuantity, 2);
   });
 
   testWidgets('insufficient local stock blocks the receipt', (tester) async {
-    await (db.update(db.localProducts)
-          ..where((table) => table.id.equals(1)))
+    await (db.update(db.localProducts)..where((table) => table.id.equals(1)))
         .write(const LocalProductsCompanion(stockQuantity: Value(1)));
 
     await tester.pumpWidget(
@@ -204,13 +218,15 @@ void main() {
 
     expect(find.text('Reçu de vente'), findsNothing);
     expect(
-      find.text('La vente n’a pas pu être enregistrée. Vérifiez le stock local.'),
+      find.text(
+        'La vente n’a pas pu être enregistrée. Vérifiez le stock local.',
+      ),
       findsOneWidget,
     );
     expect(await db.localSaleDao.pendingQueue(), isEmpty);
-    final product = await (db.select(db.localProducts)
-          ..where((table) => table.id.equals(1)))
-        .getSingle();
+    final product = await (db.select(
+      db.localProducts,
+    )..where((table) => table.id.equals(1))).getSingle();
     expect(product.stockQuantity, 1);
   });
 }
