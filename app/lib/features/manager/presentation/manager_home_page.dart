@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../components/layout/app_shell.dart';
 import '../../../components/ui/primitives.dart';
+import '../../../core/network/server_reachability.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../data/local/app_database.dart';
@@ -20,6 +21,7 @@ class ManagerHomePage extends StatefulWidget {
     super.key,
     required this.user,
     required this.onLogout,
+    this.reachability,
     this.managerRepository,
     this.reportRepository,
     this.saleDao,
@@ -28,6 +30,7 @@ class ManagerHomePage extends StatefulWidget {
 
   final SessionUser user;
   final Future<void> Function() onLogout;
+  final ServerReachability? reachability;
   final ManagerRepository? managerRepository;
   final ReportRepository? reportRepository;
   final LocalSaleDao? saleDao;
@@ -69,16 +72,20 @@ class _ManagerHomePageState extends State<ManagerHomePage> {
     }
     final pending = await saleDao.pendingCount();
     final failed = await saleDao.failedCount();
+    final backendStatus = await widget.reachability?.check();
     if (!mounted) {
       return;
     }
     setState(() {
       _pendingCount = pending;
-      _syncState = failed > 0
-          ? SyncBadgeState.failed
-          : pending > 0
-              ? SyncBadgeState.offline
-              : _syncState;
+      if (failed > 0) {
+        _syncState = SyncBadgeState.failed;
+      } else if (pending > 0 ||
+          (backendStatus != null && backendStatus != BackendStatus.reachable)) {
+        _syncState = SyncBadgeState.offline;
+      } else if (backendStatus == BackendStatus.reachable) {
+        _syncState = SyncBadgeState.online;
+      }
     });
   }
 
@@ -105,23 +112,20 @@ class _ManagerHomePageState extends State<ManagerHomePage> {
         ShellDestination(
           label: 'Catalogue',
           icon: Icons.category_outlined,
-          builder: (context) => ManagerCataloguePage(
-            repository: widget.managerRepository,
-          ),
+          builder: (context) =>
+              ManagerCataloguePage(repository: widget.managerRepository),
         ),
         ShellDestination(
           label: 'Stock',
           icon: Icons.inventory_outlined,
-          builder: (context) => ManagerStockPage(
-            repository: widget.managerRepository,
-          ),
+          builder: (context) =>
+              ManagerStockPage(repository: widget.managerRepository),
         ),
         ShellDestination(
           label: 'Rapports',
           icon: Icons.bar_chart_outlined,
-          builder: (context) => ManagerReportsPage(
-            repository: widget.reportRepository,
-          ),
+          builder: (context) =>
+              ManagerReportsPage(repository: widget.reportRepository),
         ),
         ShellDestination(
           label: 'Échecs',
@@ -176,8 +180,8 @@ class _ManagerDashboard extends StatelessWidget {
             final cardWidth = width >= 720
                 ? (width - 32) / 3
                 : width >= 600
-                    ? (width - 16) / 2
-                    : width;
+                ? (width - 16) / 2
+                : width;
             return Wrap(
               spacing: DesignTokens.gridGap,
               runSpacing: DesignTokens.gridGap,
@@ -228,8 +232,7 @@ class _ManagerDashboard extends StatelessWidget {
                   EmptyState(
                     icon: Icons.insights_outlined,
                     title: 'Aucune activité enregistrée',
-                    message:
-                        'Les mouvements de vente et de stock apparaîtront ici après la synchronisation.',
+                    message: 'Les mouvements de vente et de stock apparaîtront ici après la synchronisation.',
                     action: TextButton(
                       onPressed: onReports,
                       child: const Text('Voir les rapports'),
@@ -270,7 +273,9 @@ class _ManagerDashboard extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     'Le catalogue local est prêt ; sa synchronisation sera activée avec l’écran catalogue.',
-                    style: theme.textTheme.bodySmall?.copyWith(color: DesignTokens.textSecondary),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: DesignTokens.textSecondary,
+                    ),
                   ),
                 ],
               ),
@@ -287,7 +292,11 @@ class _ManagerDashboard extends StatelessWidget {
               );
             }
             return Column(
-              children: [activity, const SizedBox(height: DesignTokens.gridGap), shortcuts],
+              children: [
+                activity,
+                const SizedBox(height: DesignTokens.gridGap),
+                shortcuts,
+              ],
             );
           },
         ),
@@ -333,7 +342,11 @@ class _ShortcutRow extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, size: 18, color: DesignTokens.textSecondary),
+              const Icon(
+                Icons.chevron_right,
+                size: 18,
+                color: DesignTokens.textSecondary,
+              ),
             ],
           ),
         ),
