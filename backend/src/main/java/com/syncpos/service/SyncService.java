@@ -3,9 +3,14 @@ package com.syncpos.service;
 import com.syncpos.api.dto.SyncBatchRequest;
 import com.syncpos.api.dto.SyncBatchResponse;
 import com.syncpos.api.dto.SyncItemResult;
+import com.syncpos.api.dto.SyncLineItemRequest;
 import com.syncpos.api.dto.SyncSummary;
 import com.syncpos.api.dto.SyncTransactionRequest;
 import com.syncpos.config.SyncPosProperties;
+import com.syncpos.domain.entity.Product;
+import com.syncpos.domain.entity.User;
+import com.syncpos.repository.ProductRepository;
+import com.syncpos.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -13,7 +18,11 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * Orchestrates a batch of independent per-item sync transactions.
@@ -25,16 +34,26 @@ public class SyncService {
 
     private final SyncItemProcessor itemProcessor;
     private final SyncPosProperties properties;
+    private final UserRepository userRepository;
+    private final ProductRepository productRepository;
 
     /**
      * Creates the service.
      *
      * @param itemProcessor per-item processor
      * @param properties application configuration
+     * @param userRepository user repository
+     * @param productRepository product repository
      */
-    public SyncService(SyncItemProcessor itemProcessor, SyncPosProperties properties) {
+    public SyncService(
+            SyncItemProcessor itemProcessor,
+            SyncPosProperties properties,
+            UserRepository userRepository,
+            ProductRepository productRepository) {
         this.itemProcessor = itemProcessor;
         this.properties = properties;
+        this.userRepository = userRepository;
+        this.productRepository = productRepository;
     }
 
     /**
@@ -51,11 +70,26 @@ public class SyncService {
                     "A batch may contain at most " + max + " transactions.");
         }
 
+        boolean cashierActive = userRepository.findById(cashierId)
+                .filter(User::isActive)
+                .isPresent();
+
+        Set<Long> productIds = request.transactions().stream()
+                .filter(tx -> tx.lineItems() != null)
+                .flatMap(tx -> tx.lineItems().stream())
+                .map(SyncLineItemRequest::productId)
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toSet());
+        Map<Long, Product> activeProducts = productIds.isEmpty()
+                ? Map.of()
+                : productRepository.findAllByIdInAndActiveTrue(productIds).stream()
+                        .collect(Collectors.toMap(Product::getId, Function.identity()));
+
         List<SyncItemResult> results = new ArrayList<>();
         for (SyncTransactionRequest transaction : request.transactions()) {
             try {
                 results.add(itemProcessor.process(
-                        cashierId, request.deviceId(), transaction));
+                        cashierId, cashierActive, request.deviceId(), transaction, activeProducts));
             } catch (ApiException exception) {
                 results.add(SyncItemResult.rejected(
                         transaction.uuid(),
