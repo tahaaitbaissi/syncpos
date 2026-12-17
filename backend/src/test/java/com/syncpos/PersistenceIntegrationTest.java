@@ -20,6 +20,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.Statement;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -60,13 +63,16 @@ class PersistenceIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void demoSeedCanRunTwiceWithoutDuplicatingRows() {
+    void demoSeedCanRunTwiceWithoutDuplicatingRows() throws Exception {
         long usersBefore = userRepository.count();
         long productsBefore = productRepository.count();
 
-        ResourceDatabasePopulator populator = new ResourceDatabasePopulator(
-                new ClassPathResource("db/migration/R__seed_demo_data.sql"));
-        populator.execute(dataSource);
+        String sql = new ClassPathResource("db/seed/R__seed_demo_data.sql")
+                .getContentAsString(StandardCharsets.UTF_8);
+        try (Connection conn = dataSource.getConnection();
+             Statement stmt = conn.createStatement()) {
+            stmt.execute(sql);
+        }
 
         assertThat(userRepository.count()).isEqualTo(usersBefore);
         assertThat(productRepository.count()).isEqualTo(productsBefore);
