@@ -30,6 +30,14 @@ public class CorsConfig {
                 .map(String::trim)
                 .filter(origin -> !origin.isEmpty())
                 .toList();
+        if (this.allowedOrigins.isEmpty()) {
+            throw new IllegalStateException(
+                    "syncpos.cors.allowed-origins must declare at least one explicit origin.");
+        }
+        if (this.allowedOrigins.stream().anyMatch(origin -> origin.contains("*"))) {
+            throw new IllegalStateException(
+                    "Wildcard origins are not allowed when allowCredentials is enabled.");
+        }
     }
 
     /**

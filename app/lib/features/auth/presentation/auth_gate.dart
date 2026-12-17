@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/network/server_reachability.dart';
 import '../../../data/local/app_database.dart';
 import '../../cashier/presentation/cashier_home_page.dart';
 import '../../catalogue/data/catalogue_remote.dart';
@@ -17,6 +18,7 @@ class AuthGate extends StatelessWidget {
   const AuthGate({
     super.key,
     required this.session,
+    this.reachability,
     this.catalogue,
     this.catalogueRepository,
     this.saleDao,
@@ -26,6 +28,7 @@ class AuthGate extends StatelessWidget {
   });
 
   final SessionController session;
+  final ServerReachability? reachability;
   final CatalogueRemote? catalogue;
   final CatalogueRepository? catalogueRepository;
   final LocalSaleDao? saleDao;
@@ -54,6 +57,7 @@ class AuthGate extends StatelessWidget {
           return CashierHomePage(
             user: user,
             onLogout: session.logout,
+            reachability: reachability,
             catalogue: catalogue,
             catalogueRepository: catalogueRepository,
             saleDao: saleDao,
@@ -64,6 +68,7 @@ class AuthGate extends StatelessWidget {
           return ManagerHomePage(
             user: user,
             onLogout: session.logout,
+            reachability: reachability,
             managerRepository: managerRepository,
             reportRepository: reportRepository,
             saleDao: saleDao,
