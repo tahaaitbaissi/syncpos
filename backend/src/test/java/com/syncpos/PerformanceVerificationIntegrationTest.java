@@ -114,14 +114,17 @@ class PerformanceVerificationIntegrationTest extends AbstractIntegrationTest {
         String managerToken = objectMapper.readTree(mgrRes.getResponse().getContentAsString())
                 .get("access_token").asText();
 
-        // Warm up JVM / Hibernate / Hikari with a 5-transaction batch
-        String warmupPayload = buildBatchPayload(perfProducts, 5);
-        mockMvc.perform(post("/api/v1/sync/transactions")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + cashierToken)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(warmupPayload))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.summary.accepted").value(5));
+        // Warm up JVM / Hibernate / Hikari with full-sized batches so the measured
+        // run reflects steady-state performance instead of first-run JIT and pool warmup.
+        for (int warmup = 0; warmup < 2; warmup++) {
+            String warmupPayload = buildBatchPayload(perfProducts, 100);
+            mockMvc.perform(post("/api/v1/sync/transactions")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + cashierToken)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(warmupPayload))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.summary.accepted").value(100));
+        }
 
         // 2. Measure 100-transaction batch server processing (Issue #5 target: < 2000 ms)
         String batch100Payload = buildBatchPayload(perfProducts, 100);
