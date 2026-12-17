@@ -60,6 +60,7 @@ jobs:
           SPRING_DATASOURCE_URL: jdbc:postgresql://127.0.0.1:5432/syncpos
           SPRING_DATASOURCE_USERNAME: syncpos
           SPRING_DATASOURCE_PASSWORD: syncpos
+          SPRING_PROFILES_ACTIVE: dev
           SYNCPOS_AUTH_COOKIE_SECURE: "false"
           SYNCPOS_JWT_SECRET: local-development-only-secret-change-me-32
         run: |
@@ -82,7 +83,7 @@ jobs:
           SYNCPOS_JWT_SECRET: local-development-only-secret-change-me-32
         run: |
           flutter pub get --enforce-lockfile
-          flutter test -t e2e test/e2e_sync_integration_test.dart
+          flutter test -t e2e test/e2e_sync_integration_test.dart test/demo_seed_e2e_test.dart
 
       - name: Upload backend E2E log on failure
         if: failure()
