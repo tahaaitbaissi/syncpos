@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/api/api_client.dart';
 import '../core/config/app_config.dart';
+import '../core/network/server_reachability.dart';
 import '../core/storage/session_store.dart';
 import '../core/theme/app_theme.dart';
 import '../data/local/app_database.dart';
@@ -31,6 +32,7 @@ class SyncPosApp extends StatefulWidget {
 class _SyncPosAppState extends State<SyncPosApp> {
   late final SessionController _session;
   ApiClient? _client;
+  ServerReachability? _reachability;
   CatalogueRemote? _catalogue;
   AppDatabase? _database;
   CatalogueRepository? _catalogueRepository;
@@ -49,6 +51,9 @@ class _SyncPosAppState extends State<SyncPosApp> {
       _client = ApiClient(
         baseUrl: Uri.parse(AppConfig.apiBaseUrl),
         sessionStore: store,
+      );
+      _reachability = ServerReachability(
+        baseUrl: Uri.parse(AppConfig.apiBaseUrl),
       );
       _session = SessionController(
         store: store,
@@ -74,6 +79,7 @@ class _SyncPosAppState extends State<SyncPosApp> {
   @override
   void dispose() {
     _client?.close();
+    _reachability?.close();
     if (_database != null) {
       unawaited(_database!.close());
     }
@@ -89,6 +95,7 @@ class _SyncPosAppState extends State<SyncPosApp> {
       theme: AppTheme.light(),
       home: AuthGate(
         session: _session,
+        reachability: _reachability,
         catalogue: _catalogue,
         catalogueRepository: _catalogueRepository,
         saleDao: _saleDao,

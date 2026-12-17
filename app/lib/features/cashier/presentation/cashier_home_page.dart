@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../components/layout/app_shell.dart';
 import '../../../components/shared/coming_soon_page.dart';
 import '../../../components/ui/primitives.dart';
+import '../../../core/network/server_reachability.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../data/local/app_database.dart';
@@ -19,6 +20,7 @@ class CashierHomePage extends StatefulWidget {
     super.key,
     required this.user,
     required this.onLogout,
+    this.reachability,
     this.catalogue,
     this.catalogueRepository,
     this.saleDao,
@@ -27,6 +29,7 @@ class CashierHomePage extends StatefulWidget {
 
   final SessionUser user;
   final Future<void> Function() onLogout;
+  final ServerReachability? reachability;
   final CatalogueRemote? catalogue;
   final CatalogueRepository? catalogueRepository;
   final LocalSaleDao? saleDao;
@@ -70,6 +73,7 @@ class _CashierHomePageState extends State<CashierHomePage> {
     }
     final pending = await saleDao.pendingCount();
     final failed = await saleDao.failedCount();
+    final backendStatus = await widget.reachability?.check();
     if (!mounted) {
       return;
     }
@@ -77,11 +81,15 @@ class _CashierHomePageState extends State<CashierHomePage> {
       _pendingCount = pending;
       _failedCount = failed;
       if (!_syncing) {
-        _syncState = failed > 0
-            ? SyncBadgeState.failed
-            : pending > 0
-                ? SyncBadgeState.offline
-                : _syncState;
+        if (failed > 0) {
+          _syncState = SyncBadgeState.failed;
+        } else if (pending > 0 ||
+            (backendStatus != null &&
+                backendStatus != BackendStatus.reachable)) {
+          _syncState = SyncBadgeState.offline;
+        } else if (backendStatus == BackendStatus.reachable) {
+          _syncState = SyncBadgeState.online;
+        }
       }
     });
   }
@@ -130,10 +138,11 @@ class _CashierHomePageState extends State<CashierHomePage> {
         _syncState = result.paused || result.retry > 0 || failed > 0
             ? SyncBadgeState.failed
             : pending == 0
-                ? SyncBadgeState.online
-                : SyncBadgeState.offline;
+            ? SyncBadgeState.online
+            : SyncBadgeState.offline;
       });
-      final message = result.message ??
+      final message =
+          result.message ??
           (result.sent == 0
               ? 'Aucune vente en attente.'
               : 'Synchronisation terminée.');
@@ -151,7 +160,9 @@ class _CashierHomePageState extends State<CashierHomePage> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(content: Text('Synchronisation impossible. Réessayez.')),
+          const SnackBar(
+            content: Text('Synchronisation impossible. Réessayez.'),
+          ),
         );
     }
   }
@@ -203,7 +214,8 @@ class _CashierHomePageState extends State<CashierHomePage> {
           builder: (context) => const ComingSoonPage(
             eyebrow: 'Produits',
             title: 'Catalogue',
-            description: 'Recherchez les produits disponibles pour la vente hors ligne.',
+            description:
+                'Recherchez les produits disponibles pour la vente hors ligne.',
             icon: Icons.inventory_2_outlined,
           ),
         ),
@@ -265,8 +277,8 @@ class _CashierDashboard extends StatelessWidget {
             final cardWidth = width >= 720
                 ? (width - 32) / 3
                 : width >= 600
-                    ? (width - 16) / 2
-                    : width;
+                ? (width - 16) / 2
+                : width;
             return Wrap(
               spacing: DesignTokens.gridGap,
               runSpacing: DesignTokens.gridGap,
@@ -325,8 +337,7 @@ class _CashierDashboard extends StatelessWidget {
                   EmptyState(
                     icon: Icons.receipt_long_outlined,
                     title: 'Aucune vente aujourd’hui',
-                    message:
-                        'Les ventes enregistrées localement apparaîtront ici, même sans réseau.',
+                    message: 'Les ventes enregistrées localement apparaîtront ici, même sans réseau.',
                     action: TextButton(
                       onPressed: onNewSale,
                       child: const Text('Ouvrir la caisse'),
@@ -348,7 +359,10 @@ class _CashierDashboard extends StatelessWidget {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      StatusPill(label: 'Session active', tone: MetricTone.success),
+                      StatusPill(
+                        label: 'Session active',
+                        tone: MetricTone.success,
+                      ),
                       StatusPill(label: 'Mode local'),
                     ],
                   ),
@@ -361,7 +375,9 @@ class _CashierDashboard extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     'La vente continue hors ligne. La synchronisation reprendra dès que la connexion sera disponible.',
-                    style: theme.textTheme.bodySmall?.copyWith(color: DesignTokens.textSecondary),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: DesignTokens.textSecondary,
+                    ),
                   ),
                 ],
               ),
@@ -378,7 +394,11 @@ class _CashierDashboard extends StatelessWidget {
               );
             }
             return Column(
-              children: [activity, const SizedBox(height: DesignTokens.gridGap), state],
+              children: [
+                activity,
+                const SizedBox(height: DesignTokens.gridGap),
+                state,
+              ],
             );
           },
         ),

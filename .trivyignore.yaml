@@ -1,0 +1,22 @@
+vulnerabilities:
+  - id: CVE-2026-47884
+    paths:
+      - backend/pom.xml
+    expired_at: 2027-01-14
+    statement: >-
+      Spring Framework 6.2.19 (Boot 3.5.14) XsltView RCE requires XsltView and
+      catch-all /** MVC view rendering. Verified SyncPOS uses @RestController
+      JSON endpoints under /api/v1/** only, with zero XsltView/ViewResolver
+      usage. Fix requires Spring Framework 7.0.9 (Boot 4.0.x); review before
+      expiry.
+
+  - id: CVE-2026-47890
+    paths:
+      - backend/pom.xml
+    expired_at: 2027-01-14
+    statement: >-
+      Spring Framework 6.2.19 (Boot 3.5.14) SSE view-fragment stream corruption
+      requires Server-Sent Events with view fragments. Verified SyncPOS uses no
+      SseEmitter, TEXT_EVENT_STREAM, or FragmentsRendering. Fix requires Spring
+      Framework 7.0.9 (Boot 4.0.x); review before expiry.
+
