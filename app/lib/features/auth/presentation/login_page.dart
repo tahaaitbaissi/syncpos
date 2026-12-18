@@ -215,7 +215,17 @@ class _BrandPanel extends StatelessWidget {
           children: [
             const Row(
               children: [
-                BrandMark(onDark: true, size: 46),
+                BrandMark(onDark: true),
+                SizedBox(width: 12),
+                Text(
+                  'SyncPOS',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.2,
+                  ),
+                ),
               ],
             ),
             const Spacer(),
@@ -334,7 +344,16 @@ class _CompactBrand extends StatelessWidget {
           children: [
             const Row(
               children: [
-                BrandMark(onDark: true, size: 38),
+                BrandMark(onDark: true, size: 30),
+                SizedBox(width: 10),
+                Text(
+                  'SyncPOS',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 18),

@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
-        <item name="android:windowSplashScreenBackground">#F4F7FF</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/syncpos_icon</item>
-        <item name="android:windowSplashScreenBrandingImage">@drawable/syncpos_logo</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">#F4F7FF</item>
-    </style>
-</resources>

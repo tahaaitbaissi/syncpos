@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 
-/// Shared full SyncPOS wordmark used throughout the app.
+/// Compact SyncPOS monogram.
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key, this.size = 34, this.onDark = false});
 
@@ -11,14 +11,23 @@ class BrandMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Image.asset(
-      onDark
-          ? 'assets/images/syncpos_logo_light.png'
-          : 'assets/images/syncpos_logo.png',
-      width: size * (8 / 3),
+    return Container(
+      width: size,
       height: size,
-      fit: BoxFit.contain,
-      semanticLabel: 'SyncPOS sell sync grow',
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: onDark ? Colors.white : DesignTokens.accentPrimary,
+        borderRadius: BorderRadius.circular(size * 0.28),
+      ),
+      child: Text(
+        'S',
+        style: TextStyle(
+          color: onDark ? DesignTokens.accentPrimary : Colors.white,
+          fontSize: size * 0.5,
+          fontWeight: FontWeight.w700,
+          height: 1,
+        ),
+      ),
     );
   }
 }
@@ -81,7 +90,10 @@ class SectionHeader extends StatelessWidget {
             ],
           ),
         ),
-        if (trailing != null) ...[const SizedBox(width: 16), trailing!],
+        if (trailing != null) ...[
+          const SizedBox(width: 16),
+          trailing!,
+        ],
       ],
     );
   }
@@ -205,27 +217,27 @@ class SyncStatusPill extends StatelessWidget {
     final theme = Theme.of(context);
     final (color, icon, label) = switch (state) {
       SyncBadgeState.online => (
-        DesignTokens.syncOnline,
-        Icons.cloud_done_outlined,
-        compact ? 'En ligne' : 'EN LIGNE — SYNCHRONISÉ',
-      ),
+          DesignTokens.syncOnline,
+          Icons.cloud_done_outlined,
+          compact ? 'En ligne' : 'EN LIGNE — SYNCHRONISÉ',
+        ),
       SyncBadgeState.offline => (
-        DesignTokens.syncOffline,
-        Icons.cloud_off_outlined,
-        compact
-            ? 'Hors ligne · $pendingCount'
-            : 'HORS LIGNE — MODE LOCAL · $pendingCount EN ATTENTE',
-      ),
+          DesignTokens.syncOffline,
+          Icons.cloud_off_outlined,
+          compact
+              ? 'Hors ligne · $pendingCount'
+              : 'HORS LIGNE — MODE LOCAL · $pendingCount EN ATTENTE',
+        ),
       SyncBadgeState.syncing => (
-        DesignTokens.syncSyncing,
-        Icons.sync,
-        compact ? 'Synchro...' : 'SYNCHRONISATION EN COURS...',
-      ),
+          DesignTokens.syncSyncing,
+          Icons.sync,
+          compact ? 'Synchro...' : 'SYNCHRONISATION EN COURS...',
+        ),
       SyncBadgeState.failed => (
-        DesignTokens.syncFailed,
-        Icons.error_outline,
-        compact ? 'Échec' : 'ÉCHEC — NOUVELLE TENTATIVE',
-      ),
+          DesignTokens.syncFailed,
+          Icons.error_outline,
+          compact ? 'Échec' : 'ÉCHEC — NOUVELLE TENTATIVE',
+        ),
     };
 
     final content = Container(
@@ -308,7 +320,10 @@ class EmptyState extends StatelessWidget {
               style: theme.textTheme.bodySmall,
             ),
           ),
-          if (action != null) ...[const SizedBox(height: 16), action!],
+          if (action != null) ...[
+            const SizedBox(height: 16),
+            action!,
+          ],
         ],
       ),
     );

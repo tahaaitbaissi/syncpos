@@ -42,7 +42,9 @@ class AuthGate extends StatelessWidget {
       animation: session,
       builder: (context, _) {
         if (!session.initialized) {
-          return const _StartupSplash();
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
         }
         final user = session.user;
         if (user == null) {
@@ -77,47 +79,6 @@ class AuthGate extends StatelessWidget {
           body: Center(child: Text('Rôle utilisateur non reconnu.')),
         );
       },
-    );
-  }
-}
-
-class _StartupSplash extends StatelessWidget {
-  const _StartupSplash();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF4F7FF),
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Image.asset(
-              'assets/images/syncpos_logo.png',
-              width: 280,
-              fit: BoxFit.contain,
-              semanticLabel: 'SyncPOS',
-            ),
-            const SizedBox(height: 28),
-            const SizedBox(
-              width: 24,
-              height: 24,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.5,
-                color: Color(0xFF2563EB),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              'Sell. Sync. Grow.',
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: const Color(0xFF64748B),
-                letterSpacing: 1.4,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

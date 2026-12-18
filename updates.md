@@ -27,15 +27,7 @@ This note records the features and product changes added in the current working 
 - Added a continuity screen for backend availability, local sale queue consistency, and optional pending-sale synchronization. It can copy a privacy-conscious diagnostic summary.
 - Added dashboard shortcuts and manager navigation for both tools. Calculation assumptions and operational limits are described in [MANAGER_FEATURES.md](MANAGER_FEATURES.md).
 
-## Branding and launch experience
-
-- Added the supplied SyncPOS logo to Flutter assets, Android launch resources, Android adaptive launcher icons, and web app icons.
-- Replaced the generic in-app mark with the full supplied SyncPOS wordmark across login, navigation, checkout, and session screens, with a light variant for blue backgrounds. Added a branded Android splash screen and an in-app startup screen shown while the saved session is restored.
-- Added a pre-render web loading screen with the full logo; it stays visible until Flutter paints the first frame.
-- Updated the application accent palette from teal to the logo's blue and cyan, including the shared brand mark and controls.
-
 ## Supporting changes
 
 - Added an ordered local query for recent transactions to support the cashier overview and sales history.
 - Updated cashier and manager navigation to expose the new features.
-- Updated Windows Flutter plugin registration generated for the current app dependencies.

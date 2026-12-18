@@ -15,9 +15,8 @@ class DesignTokens {
   static const textPrimary = Color(0xFF111827);
   static const textSecondary = Color(0xFF4B5563);
   static const textInverse = Color(0xFFFFFFFF);
-  static const accentPrimary = Color(0xFF2563EB);
-  static const accentPrimaryPressed = Color(0xFF1D4ED8);
-  static const accentSecondary = Color(0xFF06B6D4);
+  static const accentPrimary = Color(0xFF0F766E);
+  static const accentPrimaryPressed = Color(0xFF115E59);
   static const actionCharge = Color(0xFF15803D);
   static const actionChargePressed = Color(0xFF166534);
   static const syncOnline = Color(0xFF15803D);
@@ -100,7 +99,7 @@ class AppTheme {
     const scheme = ColorScheme.light(
       primary: DesignTokens.accentPrimary,
       onPrimary: DesignTokens.textInverse,
-      secondary: DesignTokens.accentSecondary,
+      secondary: DesignTokens.accentPrimary,
       onSecondary: DesignTokens.textInverse,
       surface: DesignTokens.bgSurface,
       onSurface: DesignTokens.textPrimary,
@@ -268,10 +267,7 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: DesignTokens.bgSurface,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 14,
-        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
         hintStyle: const TextStyle(color: DesignTokens.textSecondary),
         labelStyle: const TextStyle(color: DesignTokens.textSecondary),
         prefixIconColor: DesignTokens.textSecondary,
@@ -286,10 +282,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
-          borderSide: const BorderSide(
-            color: DesignTokens.accentPrimary,
-            width: 1.5,
-          ),
+          borderSide: const BorderSide(color: DesignTokens.accentPrimary, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
@@ -297,10 +290,7 @@ class AppTheme {
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
-          borderSide: const BorderSide(
-            color: DesignTokens.stockOut,
-            width: 1.5,
-          ),
+          borderSide: const BorderSide(color: DesignTokens.stockOut, width: 1.5),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
