@@ -203,15 +203,7 @@ class _Sidebar extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 22, 20, 26),
               child: Row(
                 children: [
-                  const BrandMark(size: 30),
-                  const SizedBox(width: 10),
-                  Text(
-                    'SyncPOS',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontSize: 17,
-                      letterSpacing: -0.3,
-                    ),
-                  ),
+                  const BrandMark(size: 36),
                 ],
               ),
             ),

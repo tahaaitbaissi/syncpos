@@ -52,7 +52,8 @@ class LocalTransactions extends Table {
   DateTimeColumn get createdAt => dateTime()();
   IntColumn get totalCents => integer()();
   IntColumn get reportedTotalCents => integer()();
-  IntColumn get globalDiscountCents => integer().withDefault(const Constant(0))();
+  IntColumn get globalDiscountCents =>
+      integer().withDefault(const Constant(0))();
   DateTimeColumn get syncedAt => dateTime().nullable()();
   TextColumn get lastError => text().nullable()();
   IntColumn get attemptCount => integer().withDefault(const Constant(0))();
@@ -143,23 +144,22 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   AppDatabase.open()
-      : super(
-          driftDatabase(
-            name: 'syncpos',
-            web: DriftWebOptions(
-              sqlite3Wasm: Uri.parse('sqlite3.wasm'),
-              driftWorker: Uri.parse('drift_worker.js'),
-            ),
+    : super(
+        driftDatabase(
+          name: 'syncpos',
+          web: DriftWebOptions(
+            sqlite3Wasm: Uri.parse('sqlite3.wasm'),
+            driftWorker: Uri.parse('drift_worker.js'),
           ),
-        );
+        ),
+      );
 
   @override
   int get schemaVersion => 1;
 
   @override
-  MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) async => m.createAll(),
-      );
+  MigrationStrategy get migration =>
+      MigrationStrategy(onCreate: (m) async => m.createAll());
 }
 
 @DriftAccessor(
@@ -171,7 +171,8 @@ class AppDatabase extends _$AppDatabase {
     SyncQueueEntries,
   ],
 )
-class LocalSaleDao extends DatabaseAccessor<AppDatabase> with _$LocalSaleDaoMixin {
+class LocalSaleDao extends DatabaseAccessor<AppDatabase>
+    with _$LocalSaleDaoMixin {
   LocalSaleDao(super.db);
 
   /// Commits a sale, its lines, local stock movements and sync-queue row atomically.
@@ -187,30 +188,41 @@ class LocalSaleDao extends DatabaseAccessor<AppDatabase> with _$LocalSaleDaoMixi
   }) {
     return transaction(() async {
       if (lines.isEmpty) {
-        throw const LocalSaleException('A sale must contain at least one line.');
+        throw const LocalSaleException(
+          'A sale must contain at least one line.',
+        );
       }
       if (totalCents < 0 || reportedTotalCents < 0 || globalDiscountCents < 0) {
         throw const LocalSaleException('Sale amounts must be non-negative.');
       }
       final saleTime = now ?? DateTime.now();
-      final lineTotal = lines.fold<int>(0, (sum, line) => sum + line.lineTotalCents);
+      final lineTotal = lines.fold<int>(
+        0,
+        (sum, line) => sum + line.lineTotalCents,
+      );
       if (lineTotal - globalDiscountCents != totalCents) {
         throw const LocalSaleException('The local total is inconsistent.');
       }
 
       for (final line in lines) {
-        if (line.quantity <= 0 || line.unitPriceCents < 0 || line.discountCents < 0
-            || line.lineTotalCents < 0) {
+        if (line.quantity <= 0 ||
+            line.unitPriceCents < 0 ||
+            line.discountCents < 0 ||
+            line.lineTotalCents < 0) {
           throw const LocalSaleException('A line contains invalid values.');
         }
-        final product = await (select(localProducts)
-              ..where((table) => table.id.equals(line.productId)))
-            .getSingleOrNull();
+        final product = await (select(
+          localProducts,
+        )..where((table) => table.id.equals(line.productId))).getSingleOrNull();
         if (product == null || !product.active) {
-          throw LocalSaleException('Product ${line.productId} is not available.');
+          throw LocalSaleException(
+            'Product ${line.productId} is not available.',
+          );
         }
         if (product.stockQuantity < line.quantity) {
-          throw LocalSaleException('Not enough local stock for ${product.name}.');
+          throw LocalSaleException(
+            'Not enough local stock for ${product.name}.',
+          );
         }
       }
 
@@ -240,15 +252,17 @@ class LocalSaleDao extends DatabaseAccessor<AppDatabase> with _$LocalSaleDaoMixi
           ),
         );
 
-        final product = await (select(localProducts)
-              ..where((table) => table.id.equals(line.productId)))
-            .getSingle();
-        await (update(localProducts)
-              ..where((table) => table.id.equals(line.productId)))
-            .write(LocalProductsCompanion(
-          stockQuantity: Value(product.stockQuantity - line.quantity),
-          updatedAt: Value(saleTime),
-        ));
+        final product = await (select(
+          localProducts,
+        )..where((table) => table.id.equals(line.productId))).getSingle();
+        await (update(
+          localProducts,
+        )..where((table) => table.id.equals(line.productId))).write(
+          LocalProductsCompanion(
+            stockQuantity: Value(product.stockQuantity - line.quantity),
+            updatedAt: Value(saleTime),
+          ),
+        );
 
         await into(localStockMovements).insert(
           LocalStockMovementsCompanion.insert(
@@ -272,11 +286,10 @@ class LocalSaleDao extends DatabaseAccessor<AppDatabase> with _$LocalSaleDaoMixi
 
   /// Returns pending queue entries oldest-first with a stable id tie-breaker.
   Future<List<SyncQueueEntry>> pendingQueue() {
-    return (select(syncQueueEntries)
-          ..orderBy([
-            (table) => OrderingTerm(expression: table.createdAt),
-            (table) => OrderingTerm(expression: table.id),
-          ]))
+    return (select(syncQueueEntries)..orderBy([
+          (table) => OrderingTerm(expression: table.createdAt),
+          (table) => OrderingTerm(expression: table.id),
+        ]))
         .get();
   }
 
@@ -306,28 +319,45 @@ class LocalSaleDao extends DatabaseAccessor<AppDatabase> with _$LocalSaleDaoMixi
           ..where((table) => table.status.equals('FAILED'))
           ..orderBy([
             (table) => OrderingTerm(
-                  expression: table.clientCreatedAt,
-                  mode: OrderingMode.desc,
-                ),
+              expression: table.clientCreatedAt,
+              mode: OrderingMode.desc,
+            ),
           ]))
+        .get();
+  }
+
+  /// Recent locally committed sales, newest first.
+  Future<List<LocalTransaction>> recentTransactions({int limit = 500}) {
+    if (limit <= 0) {
+      return Future.value(const <LocalTransaction>[]);
+    }
+    return (select(localTransactions)
+          ..orderBy([
+            (table) => OrderingTerm(
+              expression: table.clientCreatedAt,
+              mode: OrderingMode.desc,
+            ),
+            (table) => OrderingTerm(expression: table.uuid),
+          ])
+          ..limit(limit))
         .get();
   }
 
   /// Resets a failed sale to PENDING and clears its retry window.
   Future<void> retryFailed(String uuid) {
     return transaction(() async {
-      await (update(localTransactions)
-            ..where((table) => table.uuid.equals(uuid)))
-          .write(
+      await (update(
+        localTransactions,
+      )..where((table) => table.uuid.equals(uuid))).write(
         LocalTransactionsCompanion(
           status: const Value('PENDING'),
           attemptCount: const Value(0),
           nextAttemptAt: const Value(null),
         ),
       );
-      await (update(syncQueueEntries)
-            ..where((table) => table.transactionUuid.equals(uuid)))
-          .write(
+      await (update(
+        syncQueueEntries,
+      )..where((table) => table.transactionUuid.equals(uuid))).write(
         SyncQueueEntriesCompanion(
           attempts: const Value(0),
           nextAttemptAt: const Value(null),
@@ -341,15 +371,15 @@ class LocalSaleDao extends DatabaseAccessor<AppDatabase> with _$LocalSaleDaoMixi
     return transaction(() async {
       final lines = await linesFor(uuid);
       for (final line in lines) {
-        final product = await (select(localProducts)
-              ..where((table) => table.id.equals(line.productId)))
-            .getSingleOrNull();
+        final product = await (select(
+          localProducts,
+        )..where((table) => table.id.equals(line.productId))).getSingleOrNull();
         if (product == null) {
           continue;
         }
-        await (update(localProducts)
-              ..where((table) => table.id.equals(line.productId)))
-            .write(
+        await (update(
+          localProducts,
+        )..where((table) => table.id.equals(line.productId))).write(
           LocalProductsCompanion(
             stockQuantity: Value(product.stockQuantity + line.quantity),
             updatedAt: Value(now),
@@ -366,18 +396,18 @@ class LocalSaleDao extends DatabaseAccessor<AppDatabase> with _$LocalSaleDaoMixi
           ),
         );
       }
-      await (update(localTransactions)
-            ..where((table) => table.uuid.equals(uuid)))
-          .write(
+      await (update(
+        localTransactions,
+      )..where((table) => table.uuid.equals(uuid))).write(
         LocalTransactionsCompanion(
           status: const Value('CANCELLED'),
           lastError: const Value(null),
           nextAttemptAt: const Value(null),
         ),
       );
-      await (delete(syncQueueEntries)
-            ..where((table) => table.transactionUuid.equals(uuid)))
-          .go();
+      await (delete(
+        syncQueueEntries,
+      )..where((table) => table.transactionUuid.equals(uuid))).go();
     });
   }
 
@@ -387,39 +417,45 @@ class LocalSaleDao extends DatabaseAccessor<AppDatabase> with _$LocalSaleDaoMixi
     DateTime? now,
   }) async {
     final due = now ?? DateTime.now();
-    final queue = await (select(syncQueueEntries)
-          ..where((entry) =>
-              entry.nextAttemptAt.isNull() |
-              entry.nextAttemptAt.isSmallerOrEqualValue(due))
-          ..orderBy([
-            (table) => OrderingTerm(expression: table.createdAt),
-            (table) => OrderingTerm(expression: table.id),
-          ])
-          ..limit(limit))
-        .get();
+    final queue =
+        await (select(syncQueueEntries)
+              ..where(
+                (entry) =>
+                    entry.nextAttemptAt.isNull() |
+                    entry.nextAttemptAt.isSmallerOrEqualValue(due),
+              )
+              ..orderBy([
+                (table) => OrderingTerm(expression: table.createdAt),
+                (table) => OrderingTerm(expression: table.id),
+              ])
+              ..limit(limit))
+            .get();
     if (queue.isEmpty) {
       return const [];
     }
     final uuids = queue.map((entry) => entry.transactionUuid).toList();
-    final transactions = await (select(localTransactions)
-          ..where((table) =>
-              table.uuid.isIn(uuids) & table.status.equals('PENDING')))
-        .get();
+    final transactions =
+        await (select(localTransactions)..where(
+              (table) =>
+                  table.uuid.isIn(uuids) & table.status.equals('PENDING'),
+            ))
+            .get();
     final byUuid = {
       for (final transaction in transactions) transaction.uuid: transaction,
     };
     return [
       for (final entry in queue)
-        if (byUuid[entry.transactionUuid] != null) byUuid[entry.transactionUuid]!,
+        if (byUuid[entry.transactionUuid] != null)
+          byUuid[entry.transactionUuid]!,
     ];
   }
 
   /// Marks an accepted or duplicate sale as synced and removes it from the queue.
   Future<void> markSynced(String uuid, DateTime now) {
     return transaction(() async {
-      await (update(localTransactions)
-            ..where((table) => table.uuid.equals(uuid)))
-          .write(
+      await (update(
+        localTransactions,
+      )..where((table) => table.uuid.equals(uuid))).write(
         LocalTransactionsCompanion(
           status: const Value('SYNCED'),
           syncedAt: Value(now),
@@ -427,9 +463,9 @@ class LocalSaleDao extends DatabaseAccessor<AppDatabase> with _$LocalSaleDaoMixi
           nextAttemptAt: const Value(null),
         ),
       );
-      await (delete(syncQueueEntries)
-            ..where((table) => table.transactionUuid.equals(uuid)))
-          .go();
+      await (delete(
+        syncQueueEntries,
+      )..where((table) => table.transactionUuid.equals(uuid))).go();
     });
   }
 
@@ -438,9 +474,9 @@ class LocalSaleDao extends DatabaseAccessor<AppDatabase> with _$LocalSaleDaoMixi
     return transaction(() async {
       final current = await transactionByUuid(uuid);
       final attempts = (current?.attemptCount ?? 0) + 1;
-      await (update(localTransactions)
-            ..where((table) => table.uuid.equals(uuid)))
-          .write(
+      await (update(
+        localTransactions,
+      )..where((table) => table.uuid.equals(uuid))).write(
         LocalTransactionsCompanion(
           status: const Value('FAILED'),
           lastError: Value(message),
@@ -448,9 +484,9 @@ class LocalSaleDao extends DatabaseAccessor<AppDatabase> with _$LocalSaleDaoMixi
           nextAttemptAt: const Value(null),
         ),
       );
-      await (update(syncQueueEntries)
-            ..where((table) => table.transactionUuid.equals(uuid)))
-          .write(
+      await (update(
+        syncQueueEntries,
+      )..where((table) => table.transactionUuid.equals(uuid))).write(
         SyncQueueEntriesCompanion(
           attempts: Value(attempts),
           lastError: Value(message),
@@ -470,9 +506,9 @@ class LocalSaleDao extends DatabaseAccessor<AppDatabase> with _$LocalSaleDaoMixi
     return transaction(() async {
       final current = await transactionByUuid(uuid);
       final attempts = (current?.attemptCount ?? 0) + 1;
-      await (update(localTransactions)
-            ..where((table) => table.uuid.equals(uuid)))
-          .write(
+      await (update(
+        localTransactions,
+      )..where((table) => table.uuid.equals(uuid))).write(
         LocalTransactionsCompanion(
           status: const Value('PENDING'),
           lastError: Value(message),
@@ -480,9 +516,9 @@ class LocalSaleDao extends DatabaseAccessor<AppDatabase> with _$LocalSaleDaoMixi
           nextAttemptAt: Value(nextAttemptAt),
         ),
       );
-      await (update(syncQueueEntries)
-            ..where((table) => table.transactionUuid.equals(uuid)))
-          .write(
+      await (update(
+        syncQueueEntries,
+      )..where((table) => table.transactionUuid.equals(uuid))).write(
         SyncQueueEntriesCompanion(
           attempts: Value(attempts),
           lastError: Value(message),
@@ -493,20 +529,21 @@ class LocalSaleDao extends DatabaseAccessor<AppDatabase> with _$LocalSaleDaoMixi
   }
 
   Future<LocalTransaction?> transactionByUuid(String uuid) {
-    return (select(localTransactions)
-          ..where((table) => table.uuid.equals(uuid)))
-        .getSingleOrNull();
+    return (select(
+      localTransactions,
+    )..where((table) => table.uuid.equals(uuid))).getSingleOrNull();
   }
 
   Future<List<LocalTransactionLine>> linesFor(String uuid) {
-    return (select(localTransactionLines)
-          ..where((table) => table.transactionUuid.equals(uuid)))
-        .get();
+    return (select(
+      localTransactionLines,
+    )..where((table) => table.transactionUuid.equals(uuid))).get();
   }
 }
 
 @DriftAccessor(tables: [LocalCategories, LocalProducts])
-class LocalCatalogueDao extends DatabaseAccessor<AppDatabase> with _$LocalCatalogueDaoMixin {
+class LocalCatalogueDao extends DatabaseAccessor<AppDatabase>
+    with _$LocalCatalogueDaoMixin {
   LocalCatalogueDao(super.db);
 
   Future<void> upsertCategories(List<LocalCategoriesCompanion> rows) {
@@ -542,18 +579,17 @@ class LocalCatalogueDao extends DatabaseAccessor<AppDatabase> with _$LocalCatalo
       return products;
     }
     return products
-        .where((product) =>
-            product.name.toLowerCase().contains(needle) ||
-            product.barcode.contains(needle))
+        .where(
+          (product) =>
+              product.name.toLowerCase().contains(needle) ||
+              product.barcode.contains(needle),
+        )
         .toList();
   }
 
   Future<void> deactivateProduct(int id, DateTime now) {
-    return (update(localProducts)
-          ..where((table) => table.id.equals(id)))
-        .write(LocalProductsCompanion(
-      active: const Value(false),
-      updatedAt: Value(now),
-    ));
+    return (update(localProducts)..where((table) => table.id.equals(id))).write(
+      LocalProductsCompanion(active: const Value(false), updatedAt: Value(now)),
+    );
   }
 }

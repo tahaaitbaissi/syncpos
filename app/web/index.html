@@ -18,21 +18,83 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="SyncPOS offline-first point of sale">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="syncpos_app">
+  <meta name="apple-mobile-web-app-title" content="SyncPOS">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>syncpos_app</title>
+  <title>SyncPOS</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      background: #f4f7ff;
+    }
+
+    #loading-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      gap: 28px;
+      background: #f4f7ff;
+      transition: opacity 180ms ease-out;
+    }
+
+    #loading-splash img {
+      display: block;
+      width: min(72vw, 420px);
+      height: auto;
+    }
+
+    #loading-splash .loading-indicator {
+      width: 26px;
+      height: 26px;
+      border: 3px solid #cbd8f4;
+      border-top-color: #2563eb;
+      border-radius: 50%;
+      animation: syncpos-spin 800ms linear infinite;
+    }
+
+    @keyframes syncpos-spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
 </head>
 <body>
+  <output id="loading-splash" aria-label="SyncPOS is loading">
+    <img src="syncpos_logo.png" alt="SyncPOS — Sell. Sync. Grow.">
+    <span class="loading-indicator" aria-hidden="true"></span>
+  </output>
+  <script>
+    (() => {
+      const splash = document.getElementById('loading-splash');
+      const hideSplashAfterFirstFrame = () => {
+        const scene = document
+          .querySelector('flt-glass-pane')
+          ?.shadowRoot
+          ?.querySelector('flt-scene-host > flt-scene');
+        if (!scene) {
+          requestAnimationFrame(hideSplashAfterFirstFrame);
+          return;
+        }
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => splash?.remove());
+        });
+      };
+      requestAnimationFrame(hideSplashAfterFirstFrame);
+    })();
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

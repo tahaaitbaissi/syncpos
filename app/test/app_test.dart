@@ -32,7 +32,7 @@ void main() {
     await tester.pumpWidget(SyncPosApp(sessionController: session));
     await tester.pumpAndSettle();
 
-    expect(find.text('SyncPOS'), findsOneWidget);
+    expect(find.bySemanticsLabel('SyncPOS sell sync grow'), findsOneWidget);
     expect(find.text('Point de vente hors-ligne'), findsOneWidget);
     expect(find.text('Se connecter'), findsOneWidget);
   });
