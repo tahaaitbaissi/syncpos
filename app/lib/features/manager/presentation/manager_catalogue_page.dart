@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../components/ui/primitives.dart';
 import '../../../components/ui/qr_code.dart';
+import '../../../core/api/api_exception.dart';
 import '../../../core/qr/qr_payload.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/money_format.dart';
@@ -84,6 +85,20 @@ class _ManagerCataloguePageState extends State<ManagerCataloguePage> {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text(success)));
+      }
+    } on ApiException catch (exception) {
+      if (mounted) {
+        final message = exception.code == 'DUPLICATE_BARCODE'
+            ? 'Un produit avec ce code-barres existe déjà.'
+            : exception.message;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(message),
+              duration: const Duration(seconds: 5),
+            ),
+          );
       }
     } catch (_) {
       if (mounted) {
@@ -596,6 +611,23 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
     super.dispose();
   }
 
+  /// Mirrors the backend BarcodeValidator: 8-13 digits, EAN-13 checksum for 13 digits.
+  static bool _isValidBarcode(String barcode) {
+    if (!RegExp(r'^[0-9]{8,13}$').hasMatch(barcode)) {
+      return false;
+    }
+    if (barcode.length != 13) {
+      return true;
+    }
+    var sum = 0;
+    for (var index = 0; index < 12; index++) {
+      final digit = barcode.codeUnitAt(index) - 0x30;
+      sum += index.isEven ? digit : digit * 3;
+    }
+    final expected = (10 - (sum % 10)) % 10;
+    return expected == barcode.codeUnitAt(12) - 0x30;
+  }
+
   void _save() {
     final name = _name.text.trim();
     final barcode = _barcode.text.trim();
@@ -603,6 +635,13 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
     final stock = int.tryParse(_stock.text.trim());
     if (name.isEmpty || barcode.isEmpty || price == null) {
       setState(() => _error = 'Renseignez le nom, le code-barres et un prix valide.');
+      return;
+    }
+    if (!_isValidBarcode(barcode)) {
+      setState(
+        () => _error =
+            'Code-barres invalide : 8 à 13 chiffres (clé EAN-13 valide pour 13 chiffres).',
+      );
       return;
     }
     if (widget.product == null && (stock == null || stock < 0)) {
