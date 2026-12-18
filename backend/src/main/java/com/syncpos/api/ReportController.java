@@ -3,6 +3,7 @@ package com.syncpos.api;
 import com.syncpos.api.dto.SalesReportResponse;
 import com.syncpos.api.dto.StockReportResponse;
 import com.syncpos.service.ReportService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,6 +16,7 @@ import java.time.LocalDate;
 /**
  * Manager reports.
  */
+@Tag(name = "Reports", description = "Manager sales and stock reports")
 @RestController
 @RequestMapping("/api/v1/reports")
 public class ReportController {

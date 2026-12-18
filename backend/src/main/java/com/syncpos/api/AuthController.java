@@ -7,6 +7,7 @@ import com.syncpos.security.UserPrincipal;
 import com.syncpos.service.AuthService;
 import com.syncpos.service.TokenPair;
 import com.syncpos.service.UserProfileView;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Authentication endpoints.
  */
+@Tag(name = "Auth", description = "JWT login, refresh, logout and profile")
 @RestController
 @RequestMapping("/api/v1/auth")
 public class AuthController {

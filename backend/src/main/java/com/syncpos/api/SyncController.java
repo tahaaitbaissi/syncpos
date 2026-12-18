@@ -4,6 +4,7 @@ import com.syncpos.api.dto.SyncBatchRequest;
 import com.syncpos.api.dto.SyncBatchResponse;
 import com.syncpos.security.UserPrincipal;
 import com.syncpos.service.SyncService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Offline-sale batch sync endpoint.
  */
+@Tag(name = "Sync", description = "Idempotent batch sync of offline sales")
 @RestController
 @RequestMapping("/api/v1/sync")
 public class SyncController {

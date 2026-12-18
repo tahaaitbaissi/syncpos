@@ -8,6 +8,7 @@ import com.syncpos.domain.entity.Product;
 import com.syncpos.domain.entity.StockMovement;
 import com.syncpos.security.UserPrincipal;
 import com.syncpos.service.StockService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Stock endpoints nested under the product resource.
  */
+@Tag(name = "Stock", description = "Stock levels, ledger and adjustments")
 @RestController
 @RequestMapping("/api/v1/products")
 public class StockController {
