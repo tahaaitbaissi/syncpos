@@ -5,6 +5,5 @@
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/syncpos_icon</item>
         <item name="android:windowSplashScreenBrandingImage">@drawable/syncpos_logo</item>
         <item name="android:windowSplashScreenIconBackgroundColor">#F4F7FF</item>
-        <item name="android:postSplashScreenTheme">@style/NormalTheme</item>
     </style>
 </resources>
