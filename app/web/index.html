@@ -31,8 +31,51 @@
 
   <title>SyncPOS</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      background: #f4f7ff;
+    }
+
+    #loading-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      gap: 28px;
+      background: #f4f7ff;
+      transition: opacity 180ms ease-out;
+    }
+
+    #loading-splash img {
+      display: block;
+      width: min(72vw, 420px);
+      height: auto;
+    }
+
+    #loading-splash .loading-indicator {
+      width: 26px;
+      height: 26px;
+      border: 3px solid #cbd8f4;
+      border-top-color: #2563eb;
+      border-radius: 50%;
+      animation: syncpos-spin 800ms linear infinite;
+    }
+
+    @keyframes syncpos-spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
 </head>
 <body>
+  <div id="loading-splash" role="status" aria-label="SyncPOS is loading">
+    <img src="syncpos_logo.png" alt="SyncPOS — Sell. Sync. Grow.">
+    <span class="loading-indicator" aria-hidden="true"></span>
+  </div>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
