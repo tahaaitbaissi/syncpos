@@ -32,7 +32,11 @@ BEGIN
         (4, 2, 'Sucre 1kg', c_bc_sugar, 11.50, 30, TRUE)
     ON CONFLICT (id) DO NOTHING;
 
-    -- Post-seed validation: fail loudly if fixed demo IDs or natural keys conflict with other data.
+    -- Post-seed validation: fail loudly only when fixed demo IDs or natural identity keys
+    -- conflict with other data. Operational fields that legitimately change after seeding
+    -- (category description/active, product price/stock/active) are intentionally not
+    -- validated here: the seed inserts defaults only for newly created rows and must not
+    -- brick startup after normal demo use (sales, stock adjustments, price edits).
     IF NOT EXISTS (
         SELECT 1 FROM syncpos.users
         WHERE id = 1
@@ -63,8 +67,6 @@ BEGIN
         SELECT 1 FROM syncpos.categories
         WHERE id = 1
           AND name = c_cat_drinks
-          AND description IS NOT DISTINCT FROM 'Boissons fraîches et eaux'
-          AND active IS TRUE
     ) THEN
         RAISE EXCEPTION 'Demo seed conflict: syncpos.categories id=1 does not match expected Boissons row';
     END IF;
@@ -72,8 +74,6 @@ BEGIN
         SELECT 1 FROM syncpos.categories
         WHERE id = 2
           AND name = c_cat_grocery
-          AND description IS NOT DISTINCT FROM 'Produits d''épicerie'
-          AND active IS TRUE
     ) THEN
         RAISE EXCEPTION 'Demo seed conflict: syncpos.categories id=2 does not match expected Épicerie row';
     END IF;
@@ -84,23 +84,19 @@ BEGIN
     IF NOT EXISTS (
         SELECT 1 FROM syncpos.products
         WHERE id = 1 AND category_id = 1 AND name = 'Eau minérale 1.5L'
-          AND barcode = c_bc_water AND price = 6.50::numeric(12,2)
-          AND stock_quantity = 48 AND active IS TRUE
+          AND barcode = c_bc_water
     ) OR NOT EXISTS (
         SELECT 1 FROM syncpos.products
         WHERE id = 2 AND category_id = 1 AND name = 'Jus d''orange 1L'
-          AND barcode = c_bc_juice AND price = 12.00::numeric(12,2)
-          AND stock_quantity = 24 AND active IS TRUE
+          AND barcode = c_bc_juice
     ) OR NOT EXISTS (
         SELECT 1 FROM syncpos.products
         WHERE id = 3 AND category_id = 2 AND name = 'Huile d''olive 1L'
-          AND barcode = c_bc_oil AND price = 85.00::numeric(12,2)
-          AND stock_quantity = 12 AND active IS TRUE
+          AND barcode = c_bc_oil
     ) OR NOT EXISTS (
         SELECT 1 FROM syncpos.products
         WHERE id = 4 AND category_id = 2 AND name = 'Sucre 1kg'
-          AND barcode = c_bc_sugar AND price = 11.50::numeric(12,2)
-          AND stock_quantity = 30 AND active IS TRUE
+          AND barcode = c_bc_sugar
     ) THEN
         RAISE EXCEPTION 'Demo seed conflict: demo product row does not match expected seed values';
     END IF;

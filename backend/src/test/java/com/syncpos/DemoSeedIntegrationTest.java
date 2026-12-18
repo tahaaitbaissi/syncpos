@@ -179,20 +179,41 @@ class DemoSeedIntegrationTest extends AbstractIntegrationTest {
         assertConflictRollback("UPDATE syncpos.users SET role = 'ROLE_CASHIER' WHERE id = 1");
         assertConflictRollback("UPDATE syncpos.users SET active = FALSE WHERE id = 1");
 
-        // Categories: name, description, active
+        // Categories: name is the identity/natural key. Description and active are
+        // mutable operational fields and must not fail startup after normal manager edits.
         assertConflictRollback("UPDATE syncpos.categories SET name = 'TamperedCat' WHERE id = 1");
-        assertConflictRollback("UPDATE syncpos.categories SET description = 'Changed' WHERE id = 1");
-        assertConflictRollback("UPDATE syncpos.categories SET active = FALSE WHERE id = 1");
 
-        // Products: category_id, name, barcode, price, stock_quantity, active
+        // Products: category_id, name and barcode are identity fields. Price, stock and
+        // active change during normal use (sales, adjustments, edits) and are preserved.
         assertConflictRollback("UPDATE syncpos.products SET category_id = 2 WHERE id = 1");
         assertConflictRollback("UPDATE syncpos.products SET name = 'TamperedProd' WHERE id = 1");
         assertConflictRollback("UPDATE syncpos.products SET barcode = '9999999999999' WHERE id = 1");
-        assertConflictRollback("UPDATE syncpos.products SET price = 99.99 WHERE id = 1");
-        assertConflictRollback("UPDATE syncpos.products SET stock_quantity = 0 WHERE id = 1");
-        assertConflictRollback("UPDATE syncpos.products SET active = FALSE WHERE id = 1");
 
         assertDemoStateIntact();
+    }
+
+    @Test
+    void mutableOperationalChangesArePreservedBySeed() {
+        transactionTemplate.executeWithoutResult(status -> {
+            status.setRollbackOnly();
+            jdbcTemplate.update(
+                    "UPDATE syncpos.categories SET description = 'Changed', active = FALSE WHERE id = 1");
+            jdbcTemplate.update(
+                    "UPDATE syncpos.products SET price = 99.99, stock_quantity = 0, active = FALSE WHERE id = 1");
+
+            executeSeedScript();
+
+            Map<String, Object> category = jdbcTemplate.queryForMap(
+                    "SELECT description, active FROM syncpos.categories WHERE id = 1");
+            assertThat(category.get("description")).isEqualTo("Changed");
+            assertThat(category.get("active")).isEqualTo(false);
+
+            Map<String, Object> product = jdbcTemplate.queryForMap(
+                    "SELECT price, stock_quantity, active FROM syncpos.products WHERE id = 1");
+            assertThat((BigDecimal) product.get("price")).isEqualByComparingTo("99.99");
+            assertThat(((Number) product.get("stock_quantity")).intValue()).isZero();
+            assertThat(product.get("active")).isEqualTo(false);
+        });
     }
 
     private void assertConflictRollback(String mutationSql) {
