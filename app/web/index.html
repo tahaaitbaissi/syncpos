@@ -72,10 +72,29 @@
   </style>
 </head>
 <body>
-  <div id="loading-splash" role="status" aria-label="SyncPOS is loading">
+  <output id="loading-splash" aria-label="SyncPOS is loading">
     <img src="syncpos_logo.png" alt="SyncPOS — Sell. Sync. Grow.">
     <span class="loading-indicator" aria-hidden="true"></span>
-  </div>
+  </output>
+  <script>
+    (() => {
+      const splash = document.getElementById('loading-splash');
+      const hideSplashAfterFirstFrame = () => {
+        const scene = document
+          .querySelector('flt-glass-pane')
+          ?.shadowRoot
+          ?.querySelector('flt-scene-host > flt-scene');
+        if (!scene) {
+          requestAnimationFrame(hideSplashAfterFirstFrame);
+          return;
+        }
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => splash?.remove());
+        });
+      };
+      requestAnimationFrame(hideSplashAfterFirstFrame);
+    })();
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
