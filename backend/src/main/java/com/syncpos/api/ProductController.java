@@ -5,6 +5,7 @@ import com.syncpos.api.dto.ProductRequest;
 import com.syncpos.api.dto.ProductResponse;
 import com.syncpos.domain.entity.Product;
 import com.syncpos.service.ProductService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -28,6 +29,7 @@ import java.time.Instant;
 /**
  * Product endpoints.
  */
+@Tag(name = "Products", description = "Catalogue products")
 @RestController
 @RequestMapping("/api/v1/products")
 public class ProductController {

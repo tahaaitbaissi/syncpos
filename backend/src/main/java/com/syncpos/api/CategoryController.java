@@ -7,6 +7,7 @@ import com.syncpos.domain.entity.Category;
 import com.syncpos.domain.enums.Role;
 import com.syncpos.security.UserPrincipal;
 import com.syncpos.service.CategoryService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -28,6 +29,7 @@ import java.util.List;
 /**
  * Category endpoints.
  */
+@Tag(name = "Categories", description = "Product categories (manager-managed)")
 @RestController
 @RequestMapping("/api/v1/categories")
 public class CategoryController {
