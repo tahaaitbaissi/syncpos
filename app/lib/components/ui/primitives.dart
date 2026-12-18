@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 
-/// Compact SyncPOS monogram.
+/// Compact SyncPOS logo mark.
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key, this.size = 34, this.onDark = false});
 
@@ -11,32 +11,12 @@ class BrandMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return Image.asset(
+      'assets/images/syncpos_icon.png',
       width: size,
       height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: onDark
-              ? const [Colors.white, Colors.white]
-              : const [
-                  DesignTokens.accentPrimary,
-                  DesignTokens.accentSecondary,
-                ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(size * 0.28),
-      ),
-      child: Text(
-        'S',
-        style: TextStyle(
-          color: onDark ? DesignTokens.accentPrimary : Colors.white,
-          fontSize: size * 0.5,
-          fontWeight: FontWeight.w700,
-          height: 1,
-        ),
-      ),
+      fit: BoxFit.contain,
+      semanticLabel: 'SyncPOS',
     );
   }
 }

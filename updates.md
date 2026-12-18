@@ -29,8 +29,8 @@ This note records the features and product changes added in the current working 
 
 ## Branding and launch experience
 
-- Added the supplied SyncPOS logo to Flutter assets and the Android launch resources.
-- Added a branded Android splash screen and an in-app startup screen shown while the saved session is restored.
+- Added the supplied SyncPOS logo to Flutter assets, Android launch resources, Android adaptive launcher icons, and web app icons.
+- Replaced the generic in-app brand mark with the logo mark and added a branded Android splash screen plus an in-app startup screen shown while the saved session is restored.
 - Updated the application accent palette from teal to the logo's blue and cyan, including the shared brand mark and controls.
 
 ## Supporting changes

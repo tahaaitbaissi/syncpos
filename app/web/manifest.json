@@ -1,11 +1,11 @@
 {
-    "name": "syncpos_app",
-    "short_name": "syncpos_app",
+    "name": "SyncPOS",
+    "short_name": "SyncPOS",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F4F7FF",
+    "theme_color": "#2563EB",
+    "description": "SyncPOS offline-first point of sale",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

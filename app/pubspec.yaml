@@ -30,6 +30,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/syncpos_logo.png
+    - assets/images/syncpos_icon.png
   fonts:
     - family: PlusJakartaSans
       fonts:
