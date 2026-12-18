@@ -16,7 +16,16 @@ class BrandMark extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: onDark ? Colors.white : DesignTokens.accentPrimary,
+        gradient: LinearGradient(
+          colors: onDark
+              ? const [Colors.white, Colors.white]
+              : const [
+                  DesignTokens.accentPrimary,
+                  DesignTokens.accentSecondary,
+                ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
         borderRadius: BorderRadius.circular(size * 0.28),
       ),
       child: Text(
@@ -90,10 +99,7 @@ class SectionHeader extends StatelessWidget {
             ],
           ),
         ),
-        if (trailing != null) ...[
-          const SizedBox(width: 16),
-          trailing!,
-        ],
+        if (trailing != null) ...[const SizedBox(width: 16), trailing!],
       ],
     );
   }
@@ -217,27 +223,27 @@ class SyncStatusPill extends StatelessWidget {
     final theme = Theme.of(context);
     final (color, icon, label) = switch (state) {
       SyncBadgeState.online => (
-          DesignTokens.syncOnline,
-          Icons.cloud_done_outlined,
-          compact ? 'En ligne' : 'EN LIGNE — SYNCHRONISÉ',
-        ),
+        DesignTokens.syncOnline,
+        Icons.cloud_done_outlined,
+        compact ? 'En ligne' : 'EN LIGNE — SYNCHRONISÉ',
+      ),
       SyncBadgeState.offline => (
-          DesignTokens.syncOffline,
-          Icons.cloud_off_outlined,
-          compact
-              ? 'Hors ligne · $pendingCount'
-              : 'HORS LIGNE — MODE LOCAL · $pendingCount EN ATTENTE',
-        ),
+        DesignTokens.syncOffline,
+        Icons.cloud_off_outlined,
+        compact
+            ? 'Hors ligne · $pendingCount'
+            : 'HORS LIGNE — MODE LOCAL · $pendingCount EN ATTENTE',
+      ),
       SyncBadgeState.syncing => (
-          DesignTokens.syncSyncing,
-          Icons.sync,
-          compact ? 'Synchro...' : 'SYNCHRONISATION EN COURS...',
-        ),
+        DesignTokens.syncSyncing,
+        Icons.sync,
+        compact ? 'Synchro...' : 'SYNCHRONISATION EN COURS...',
+      ),
       SyncBadgeState.failed => (
-          DesignTokens.syncFailed,
-          Icons.error_outline,
-          compact ? 'Échec' : 'ÉCHEC — NOUVELLE TENTATIVE',
-        ),
+        DesignTokens.syncFailed,
+        Icons.error_outline,
+        compact ? 'Échec' : 'ÉCHEC — NOUVELLE TENTATIVE',
+      ),
     };
 
     final content = Container(
@@ -320,10 +326,7 @@ class EmptyState extends StatelessWidget {
               style: theme.textTheme.bodySmall,
             ),
           ),
-          if (action != null) ...[
-            const SizedBox(height: 16),
-            action!,
-          ],
+          if (action != null) ...[const SizedBox(height: 16), action!],
         ],
       ),
     );

@@ -11,9 +11,11 @@ import '../../sync/application/batch_sync_service.dart';
 import '../../sync/presentation/sync_page.dart';
 import '../data/manager_repository.dart';
 import '../data/report_repository.dart';
+import 'continuity_page.dart';
 import 'manager_catalogue_page.dart';
 import 'manager_reports_page.dart';
 import 'manager_stock_page.dart';
+import 'replenishment_page.dart';
 
 /// Manager shell and dashboard.
 class ManagerHomePage extends StatefulWidget {
@@ -97,7 +99,7 @@ class _ManagerHomePageState extends State<ManagerHomePage> {
       selectedIndex: _selected,
       syncState: _syncState,
       pendingSyncCount: _pendingCount,
-      onSyncTap: () => _selected.value = 4,
+      onSyncTap: () => _selected.value = 5,
       destinations: [
         ShellDestination(
           label: 'Tableau de bord',
@@ -107,6 +109,18 @@ class _ManagerHomePageState extends State<ManagerHomePage> {
             onCatalogue: () => _selected.value = 1,
             onStock: () => _selected.value = 2,
             onReports: () => _selected.value = 3,
+            onReplenishment: () => _selected.value = 4,
+            onContinuity: () {
+              Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (context) => ContinuityPage(
+                    reportRepository: widget.reportRepository,
+                    saleDao: widget.saleDao,
+                    syncService: widget.syncService,
+                  ),
+                ),
+              );
+            },
           ),
         ),
         ShellDestination(
@@ -126,6 +140,12 @@ class _ManagerHomePageState extends State<ManagerHomePage> {
           icon: Icons.bar_chart_outlined,
           builder: (context) =>
               ManagerReportsPage(repository: widget.reportRepository),
+        ),
+        ShellDestination(
+          label: 'Réassort',
+          icon: Icons.auto_awesome_outlined,
+          builder: (context) =>
+              ReplenishmentPage(repository: widget.reportRepository),
         ),
         ShellDestination(
           label: 'Échecs',
@@ -148,12 +168,16 @@ class _ManagerDashboard extends StatelessWidget {
     required this.onCatalogue,
     required this.onStock,
     required this.onReports,
+    required this.onReplenishment,
+    required this.onContinuity,
   });
 
   final SessionUser user;
   final VoidCallback onCatalogue;
   final VoidCallback onStock;
   final VoidCallback onReports;
+  final VoidCallback onReplenishment;
+  final VoidCallback onContinuity;
 
   @override
   Widget build(BuildContext context) {
@@ -269,6 +293,21 @@ class _ManagerDashboard extends StatelessWidget {
                     title: 'Rapports',
                     subtitle: 'Ventes et mouvements',
                     onTap: onReports,
+                  ),
+                  const Divider(),
+                  _ShortcutRow(
+                    icon: Icons.auto_awesome_outlined,
+                    title: 'Réassort intelligent',
+                    subtitle: 'Anticiper les ruptures et préparer une commande',
+                    onTap: onReplenishment,
+                  ),
+                  const Divider(),
+                  _ShortcutRow(
+                    icon: Icons.health_and_safety_outlined,
+                    title: 'Santé & continuité',
+                    subtitle:
+                        'Diagnostiquer le backend et la caisse hors ligne',
+                    onTap: onContinuity,
                   ),
                   const SizedBox(height: 8),
                   Text(
