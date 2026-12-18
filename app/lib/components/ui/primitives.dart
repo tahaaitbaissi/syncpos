@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 
-/// Compact SyncPOS logo mark.
+/// Shared full SyncPOS wordmark used throughout the app.
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key, this.size = 34, this.onDark = false});
 
@@ -12,11 +12,13 @@ class BrandMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Image.asset(
-      'assets/images/syncpos_icon.png',
-      width: size,
+      onDark
+          ? 'assets/images/syncpos_logo_light.png'
+          : 'assets/images/syncpos_logo.png',
+      width: size * (8 / 3),
       height: size,
       fit: BoxFit.contain,
-      semanticLabel: 'SyncPOS',
+      semanticLabel: 'SyncPOS sell sync grow',
     );
   }
 }
