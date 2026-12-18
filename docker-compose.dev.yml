@@ -1,0 +1,7 @@
+# Local development override: enables the `dev` Spring profile to load db/seed demo data.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+services:
+  backend:
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+

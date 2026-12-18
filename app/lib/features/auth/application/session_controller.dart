@@ -13,9 +13,9 @@ class SessionController extends ChangeNotifier {
     required SessionStore store,
     required AuthApi authApi,
     DateTime Function()? now,
-  })  : _store = store,
-        _authApi = authApi,
-        _now = now ?? DateTime.now;
+  }) : _store = store,
+       _authApi = authApi,
+       _now = now ?? DateTime.now;
 
   static const offlineWindow = Duration(hours: 12);
 
@@ -107,9 +107,11 @@ class SessionController extends ChangeNotifier {
   }
 
   Future<void> _persist(String accessToken, SessionUser user) async {
+    final existing = await _store.read();
     await _store.write(
       StoredSession(
         accessToken: accessToken,
+        refreshToken: existing?.refreshToken,
         user: user.toJson(),
         lastAuthenticatedAt: _lastAuthenticatedAt,
       ),

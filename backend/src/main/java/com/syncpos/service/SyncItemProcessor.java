@@ -24,6 +24,7 @@ import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Processes one sync transaction in its own database transaction.
@@ -76,6 +77,29 @@ public class SyncItemProcessor {
     @Transactional
     public SyncItemResult process(
             Long cashierId, String deviceId, SyncTransactionRequest request) {
+        boolean cashierActive = userRepository.findById(cashierId)
+                .filter(User::isActive)
+                .isPresent();
+        return process(cashierId, cashierActive, deviceId, request, null);
+    }
+
+    /**
+     * Accepts a transaction, or returns the stored duplicate, using batch-prefetched metadata.
+     *
+     * @param cashierId JWT cashier identifier
+     * @param cashierActive whether the cashier is active
+     * @param deviceId batch device identifier
+     * @param request transaction payload
+     * @param activeProducts optional prefetched active products keyed by ID
+     * @return accepted or duplicate result
+     */
+    @Transactional
+    public SyncItemResult process(
+            Long cashierId,
+            boolean cashierActive,
+            String deviceId,
+            SyncTransactionRequest request,
+            Map<Long, Product> activeProducts) {
         if (request.uuid() == null) {
             throw new InvalidLineItemException("Transaction uuid is required.");
         }
@@ -92,9 +116,10 @@ public class SyncItemProcessor {
                     existing.get().getUuid(), existing.get().getTotalAmount());
         }
 
-        User cashier = userRepository.findById(cashierId)
-                .filter(User::isActive)
-                .orElseThrow(() -> new InvalidCredentialsException("Cashier is not active."));
+        if (!cashierActive) {
+            throw new InvalidCredentialsException("Cashier is not active.");
+        }
+        User cashier = entityManager.getReference(User.class, cashierId);
 
         if (request.lineItems() == null || request.lineItems().isEmpty()) {
             throw new InvalidLineItemException("A sale must contain at least one line item.");
@@ -103,10 +128,14 @@ public class SyncItemProcessor {
         List<PreparedLine> prepared = new ArrayList<>();
         List<BigDecimal> lineTotals = new ArrayList<>();
         for (SyncLineItemRequest line : request.lineItems()) {
-            Product product = productRepository.findByIdAndActiveTrue(line.productId())
-                    .orElseThrow(() -> new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,
-                            "PRODUCT_NOT_FOUND",
-                            "Product " + line.productId() + " is unknown or inactive."));
+            Product product = activeProducts != null
+                    ? activeProducts.get(line.productId())
+                    : productRepository.findByIdAndActiveTrue(line.productId()).orElse(null);
+            if (product == null) {
+                throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,
+                        "PRODUCT_NOT_FOUND",
+                        "Product " + line.productId() + " is unknown or inactive.");
+            }
             if (line.quantity() <= 0) {
                 throw new InvalidLineItemException("Quantity must be positive.");
             }
@@ -164,12 +193,13 @@ public class SyncItemProcessor {
         transaction.setTotalAmount(authoritativeTotal);
         transaction.setGlobalDiscountAmount(globalDiscount);
         transaction.setPaymentMethod(request.paymentMethod());
-        transactionRepository.saveAndFlush(transaction);
+        entityManager.persist(transaction);
 
         for (PreparedLine line : prepared) {
+            Product productRef = entityManager.getReference(Product.class, line.product().getId());
             TransactionLineItem entity = new TransactionLineItem();
             entity.setTransaction(transaction);
-            entity.setProduct(line.product());
+            entity.setProduct(productRef);
             entity.setProductNameSnapshot(line.product().getName());
             entity.setQuantity(line.quantity());
             entity.setUnitPrice(line.unitPrice());
@@ -178,7 +208,7 @@ public class SyncItemProcessor {
             lineItemRepository.save(entity);
 
             StockMovement movement = new StockMovement();
-            movement.setProduct(line.product());
+            movement.setProduct(productRef);
             movement.setMovementType(StockMovementType.SALE);
             movement.setQuantityDelta(-line.quantity());
             movement.setReferenceUuid(transaction.getUuid());

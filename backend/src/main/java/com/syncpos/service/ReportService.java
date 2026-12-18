@@ -83,12 +83,19 @@ public class ReportService {
         Instant toExclusive = to.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
         List<Transaction> transactions = transactionRepository
                 .findByReceivedAtGreaterThanEqualAndReceivedAtLessThan(fromInstant, toExclusive);
+        Map<UUID, List<TransactionLineItem>> linesByTx = transactions.isEmpty()
+                ? Map.of()
+                : lineItemRepository.findByTransactionUuidIn(
+                                transactions.stream().map(Transaction::getUuid).toList())
+                        .stream()
+                        .collect(java.util.stream.Collectors.groupingBy(
+                                line -> line.getTransaction().getUuid()));
 
         Map<String, Accumulator> groups = new TreeMap<>();
         Accumulator totals = new Accumulator();
         for (Transaction transaction : transactions) {
-            List<TransactionLineItem> lines =
-                    lineItemRepository.findByTransactionUuid(transaction.getUuid());
+            List<TransactionLineItem> lines = linesByTx.getOrDefault(
+                    transaction.getUuid(), List.of());
             BigDecimal lineGross = BigDecimal.ZERO;
             BigDecimal lineDiscount = BigDecimal.ZERO;
             for (TransactionLineItem line : lines) {
@@ -144,7 +151,7 @@ public class ReportService {
     @Transactional(readOnly = true)
     public StockReportResponse stock() {
         List<StockReportRow> rows = productRepository
-                .findAll(Sort.by("name").ascending()).stream()
+                .findAllWithCategoryOrderByName().stream()
                 .map(this::toStockRow)
                 .toList();
         return new StockReportResponse(rows, Instant.now());
